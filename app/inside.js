@@ -49,15 +49,21 @@
     $('demoSay').textContent = `It was ${truth}. The network ${net === d.id ? 'got it' : `said ${WL.NAMES[net]}`}. The simple method ${simple === d.id ? 'got it' : `said ${WL.NAMES[simple]}`}.`;
     $('score').textContent = `So far here: network ${tally.net} of ${tally.n}, simple method ${tally.simple} of ${tally.n}.`;
   }
+  /** The table, a line growing across it, and its flashes. */
+  function sketch(stage, line, n, flashes) {
+    const { ctx, w, h } = fit(stage), k = Math.min((h - 60) / 0.9, (w - 90) / 1.5), ox = 62, oy = h - 34, at = (p) => [ox + p.x * k, oy - p.y * k];
+    ctx.fillStyle = GROUND; ctx.fillRect(0, oy + 7, w, h);
+    ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 7;
+    const top = oy - H * k + 11; ctx.beginPath(); ctx.moveTo(8, top); ctx.lineTo(ox, top); ctx.moveTo(ox - 12, top); ctx.lineTo(ox - 12, oy + 4); ctx.stroke();
+    ctx.strokeStyle = PEN; ctx.lineWidth = 4; ctx.beginPath(); line.slice(0, n).forEach((p, i) => { const [x, y] = at(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+    flashes.forEach((p, i) => { const [x, y] = at(p); ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fillStyle = PEN; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = PAPER; ctx.stroke(); ctx.fillStyle = PAPER; ctx.font = '700 13px "National Park", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i + 1, x, y + 1); });
+  }
+  const growth = (e) => ({ n: Math.max(2, Math.min(90, Math.round(e / 1.4 * 90))), flashes: Math.max(0, Math.min(3, Math.floor((e - 1.5) / 0.35))) });
   function frame(t) {
+    drawFree(t);
     if (now && document.visibilityState === 'visible') {
-      const e = calm ? 99 : (t - now.at) / 1000, n = Math.max(2, Math.min(90, Math.round(e / 1.4 * 90))), flashes = Math.max(0, Math.min(3, Math.floor((e - 1.5) / 0.35)));
-      const { ctx, w, h } = fit($('demoStage')), k = Math.min((h - 60) / 0.9, (w - 90) / 1.5), ox = 62, oy = h - 34, at = (p) => [ox + p.x * k, oy - p.y * k];
-      ctx.fillStyle = GROUND; ctx.fillRect(0, oy + 7, w, h);
-      ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 7;
-      const top = oy - H * k + 11; ctx.beginPath(); ctx.moveTo(8, top); ctx.lineTo(ox, top); ctx.moveTo(ox - 12, top); ctx.lineTo(ox - 12, oy + 4); ctx.stroke();
-      ctx.strokeStyle = PEN; ctx.lineWidth = 4; ctx.beginPath(); now.line.slice(0, n).forEach((p, i) => { const [x, y] = at(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
-      now.d.flashes.slice(0, flashes).forEach((p, i) => { const [x, y] = at(p); ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fillStyle = PEN; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = PAPER; ctx.stroke(); ctx.fillStyle = PAPER; ctx.font = '700 13px "National Park", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i + 1, x, y + 1); });
+      const e = calm ? 99 : (t - now.at) / 1000, { n, flashes } = growth(e);
+      sketch($('demoStage'), now.line, n, now.d.flashes.slice(0, flashes));
       if (!now.done) {
         const stage = n < 90 ? Math.floor(n / 6) : 20 + flashes; // read again as the line grows and as each flash lands
         if (flashes === 3 && e > 2.9) finish();
@@ -69,6 +75,52 @@
   $('demoNext').onclick = deal;
   $('shake').addEventListener('input', () => { const v = +$('shake').value; $('shakeOut').textContent = v < 0.15 ? 'steady' : v < 0.45 ? 'normal' : v < 0.8 ? 'shaky' : 'very shaky'; });
   $('shake').addEventListener('change', deal);
+
+  /* ---------- motions with no name: a random smooth speed on each axis, never one of the 12 laws ---------- */
+  const Reader = window.WLReader, free = { n: 0, held: 0, of: 0 };
+  let odd = null;
+  function speeds() { // four random speeds, joined smoothly
+    const k = Array.from({ length: 4 }, () => Math.exp(r.in(-1, 1)));
+    return (s) => { const u = Math.min(2.999, 3 * s), i = Math.floor(u), f = u - i, q = f * f * (3 - 2 * f); return k[i] + (k[i + 1] - k[i]) * q; };
+  }
+  function dealFree() {
+    const a = speeds(), b = speeds(), n = 120, X = [0], Y = [0], reach = r.in(0.5, 1.15);
+    for (let i = 1; i <= n; i++) { const m = (i - 0.5) / n; X.push(X[i - 1] + a(m)); Y.push(Y[i - 1] + b(m) * (0.25 + m)); }
+    const run = X.map((x, i) => ({ t: FALL * i / n, x: reach * x / X[n], y: H * (1 - Y[i] / Y[n]) }));
+    // a steady hand: a slow wobble in the line and taps a little early or late
+    const wob = [r.n(), r.n(), r.in(0, 6), r.in(0, 6)], stroke = WL.cleanStroke(WL.resample(run, 90).map((p, i) => { const s = i / 89, q = Math.sin(Math.PI * s); return { x: p.x + 0.008 * q * wob[0] * Math.sin(5 * s + wob[2]), y: p.y + 0.008 * q * wob[1] * Math.sin(6 * s + wob[3]) }; }));
+    let from = 0;
+    const flashes = [0.1, 0.2, 0.3].map((t) => { from = WL.nearestShare(stroke, WL.at(run, t + 0.008 * r.n()), from); return WL.along(stroke, from); });
+    odd = { stroke, flashes, line: WL.resample(stroke, 90), truth: { side: X.map((x) => x / X[n]), fall: Y.map((y) => y / Y[n]) }, at: performance.now(), stage: -1 };
+    $('freeSay').textContent = '';
+    if (calm) drawFree(1e9);
+  }
+  function plot(canvas, band, truth) {
+    const { ctx, w, h } = fit(canvas), L = 4, R = w - 4, T = 6, B = h - 22, X = (s) => L + (R - L) * s, Y = (v) => B + (T - B) * v;
+    ctx.strokeStyle = GROUND; ctx.lineWidth = 1; for (const v of [0, 0.5, 1]) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(R, Y(v)); ctx.stroke(); }
+    ctx.fillStyle = INK; ctx.font = '600 13px "National Park", sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillText('edge', L, B + 5); ctx.textAlign = 'right'; ctx.fillText('floor', R, B + 5);
+    if (!band) return;
+    const pts = [[0, 0, 0], ...band, [1, 1, 1]], s = (i) => i / (pts.length - 1);
+    ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](X(s(i)), Y(p[0]))); pts.slice().reverse().forEach((p, i) => ctx.lineTo(X(s(pts.length - 1 - i)), Y(p[2]))); ctx.closePath(); ctx.globalAlpha = 0.22; ctx.fillStyle = INK; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.lineJoin = 'round'; ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](X(s(i)), Y(p[1]))); ctx.stroke();
+    if (truth) { ctx.strokeStyle = PEN; ctx.lineWidth = 3; ctx.setLineDash([2, 6]); ctx.lineCap = 'round'; ctx.beginPath(); truth.forEach((v, i) => ctx[i ? 'lineTo' : 'moveTo'](X(i / (truth.length - 1)), Y(v))); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  function drawFree(t) {
+    if (!odd || document.visibilityState !== 'visible') return;
+    const e = calm ? 99 : (t - odd.at) / 1000, { n, flashes } = growth(e);
+    sketch($('freeStage'), odd.line, n, odd.flashes.slice(0, flashes));
+    const stage = n < 90 ? Math.floor(n / 6) : 20 + flashes, last = flashes === 3 && e > 2.9;
+    if (stage !== odd.stage && !odd.done) { odd.stage = stage; odd.read = Reader.read(n < 90 ? { stroke: odd.line.slice(0, n), done: false } : { stroke: odd.stroke, flashes: odd.flashes.slice(0, flashes) }); }
+    plot($('plotSide'), odd.read && odd.read.side, last && odd.truth.side); plot($('plotFall'), odd.read && odd.read.fall, last && odd.truth.fall);
+    if (last && !odd.done) {
+      odd.done = true; let miss = 0, held = 0;
+      for (const axis of ['side', 'fall']) odd.read[axis].forEach((b, i) => { const v = odd.truth[axis][15 * (i + 1)]; miss += Math.abs(v - b[1]) / 14; held += v >= b[0] && v <= b[2]; });
+      free.n++; free.held += held; free.of += 14;
+      $('freeSay').textContent = `Off by ${(100 * miss).toFixed(1)}% of the way on average. The truth was inside the band at ${held} of 14 checks.`;
+      $('freeScore').textContent = `So far here: inside the band ${Math.round(100 * free.held / free.of)}% of the time. It aims for 80%.`;
+    }
+  }
+  $('freeNext').onclick = dealFree;
 
   /* ---------- results ---------- */
   const TESTS = [['pen', 'Wobble from real pens'], ['normal', 'Normal hand'], ['shaky', 'Very shaky hand']], METHODS = [['network', 'Neural network'], ['older', 'Our older method'], ['closest', 'Closest picture']];
@@ -109,5 +161,5 @@
   };
   $('dotsStage').addEventListener('pointermove', pick); $('dotsStage').addEventListener('pointerdown', pick);
   window.addEventListener('resize', drawDots);
-  drawDots(); deal(); requestAnimationFrame(frame);
+  drawDots(); deal(); dealFree(); requestAnimationFrame(frame);
 })();

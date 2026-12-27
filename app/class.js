@@ -46,7 +46,7 @@
   }
 
   /** A made-up class, for trying the page. How often each idea turns up is loosely based on published studies; the students are invented. */
-  function madeUp(seed = 4) {
+  function madeUp(seed = 6) {
     const r = Reader.rng(seed), pick = (table) => { let u = r.u(); for (const [v, p] of table) if ((u -= p) < 0) return v; return table[0][0]; }, out = [];
     for (let i = 0; i < 24; i++) {
       const first = pick([['fade-accel', 0.25], ['keep-accel', 0.25], ['fade-wait', 0.17], ['keep-steady', 0.13], ['quit-accel', 0.12], ['keep-wait', 0.08]]), won = r.u() < 0.6, law = lawOf(first), v = Reader.numbers(law), hidden = {};
@@ -83,9 +83,11 @@
       $('found').textContent = [codes.length ? `${some(codes.length, 'student')}.` : $('codes').value.trim() ? 'No codes in there yet. A code looks like 7K2M-Q9XD.' : '', twice ? `${some(twice, 'code')} pasted twice, counted once.` : '', broken ? `${some(broken, 'code')} mistyped. Ask for ${broken === 1 ? 'it' : 'them'} again.` : ''].filter(Boolean).join(' ');
       $('result').hidden = !codes.length; $('madeUp').hidden = !sample;
       if (!codes.length) return;
-      const top = r.ideas[0], first = r.worlds[0];
+      // the map shows only what a falling ball can show, so the headline comes from there; hidden ideas get their own line
+      const top = r.ideas.find((i) => i.id in WL.SIDEWAYS || i.id in WL.FALLING), under = r.ideas.find((i) => i.id in STRENGTH), first = r.worlds[0];
       $('headline').textContent = top ? top.text : 'Everyone drew our universe';
-      $('headSay').textContent = top ? `That is the most common wrong idea here: ${top.count} of ${top.of}${top.of < r.n ? ' who were asked' : ''}. ${r.drewOurs} of ${r.n} drew our universe on the first try.` : 'Try the hidden questions next: they catch ideas one falling ball can\u2019t show.';
+      $('headSay').textContent = top ? `That is the most common wrong idea here: ${top.count} of ${top.of}. ${r.drewOurs} drew our universe on the first try.` : 'One falling ball can\u2019t show everything they believe, though.';
+      $('underSay').textContent = under ? `Under the surface: ${under.text.toLowerCase()}. ${under.count} of the ${under.of} who got that far said so.` : '';
       map(codes);
       // plan
       const plan = $('plan'); plan.textContent = '';
@@ -95,7 +97,7 @@
         const bars = el('ul', 'split'); for (const [k, count] of groups) { const li = el('li'); li.style.setProperty('--share', `${100 * count / r.n}%`); li.append(el('span', '', NAME[k] || 'Hangs still'), el('b', '', String(count))); bars.append(li); }
         step(`Start with the ${first.name === 'Basketball' ? 'basketball shot' : first.name === 'Car' ? 'braking cars' : 'Moon'}`, 'Your class\u2019s universes disagree about it most. Ask for a show of hands, then run it.', bars);
       } else step('Start with the basketball shot', 'Ask for a show of hands, then run it.');
-      if (most) { const a = el('a', 'quiet', `Open ${WL.NAMES[most]}`); a.href = `index.html#${most}.${first.world}`; a.target = '_blank'; a.rel = 'noopener'; plan.lastElementChild.append(a); }
+      if (most) { const a = el('a', 'quiet', `Run it in ${WL.NAMES[most]}, your class\u2019s most common one`); a.href = `index.html#${most}.${first.world}`; a.target = '_blank'; a.rel = 'noopener'; plan.lastElementChild.append(a); }
       if (r.pairs.length) {
         const list = el('ul', 'pairs'); r.pairs.forEach(([a, b]) => { const li = el('li'); li.append(el('span', 'code', a.code), el('span', '', WL.NAMES[a.first]), el('span', 'code', b.code), el('span', '', WL.NAMES[b.first])); list.append(li); });
         step('Pair people who disagree', `Each pair drew two different universes. Give them two minutes to convince each other.${r.alone.length ? ` ${some(r.alone.length, 'student')} left over: ${r.alone.map((c) => c.code).join(', ')}.` : ''}`, list);

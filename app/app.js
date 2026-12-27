@@ -221,7 +221,7 @@
       const lo = band ? Math.min(band[0], you) : you, hi = band ? Math.max(band[2], you) : you, at = (v) => `${100 * Math.min(1, v / top)}%`, box = $(`gauge${id}`);
       box.style.setProperty('--lo', at(lo)); box.style.setProperty('--hi', at(hi)); box.style.setProperty('--you', at(you)); box.style.setProperty('--real', at(real));
       const n = (v) => Math.round(100 * Math.min(3, v)), much = hi - lo > 0.03 ? `${n(lo)} to ${n(hi)}%` : `${n(you)}%`;
-      text(`gauge${id}Text`, id === 'Side' ? `${much} of its speed left at the floor. Here: 100%.` : `${much} of the way down at half time. Here: 25%.`);
+      text(`gauge${id}Text`, id === 'Side' ? `${much} of its speed left at the floor. Ours:\u00a0100%` : `${much} of the way down at half time. Ours:\u00a025%`);
     }
   }
 
@@ -544,7 +544,7 @@
     const line = S.attempts.filter((a) => !a.scene), first = line[0], last = line[line.length - 1], one = first === last;
     text('endAsk', one ? 'You had it from the start' : 'You changed your universe');
     const calls = Object.values(S.called), right = calls.filter(Boolean).length;
-    text('endSay', `${calls.length ? `You called ${right} of ${calls.length} worlds before you saw ${calls.length === 1 ? 'it' : 'them'}. ` : ''}${W.MORE.end[S.tested] || ''}`);
+    text('endSay', `${calls.length ? `You called ${right} of ${calls.length} ${calls.length === 1 ? 'world' : 'worlds'} right before you saw ${calls.length === 1 ? 'it' : 'them'}. ` : ''}${W.MORE.end[S.tested] || ''}`);
     text('endCode', classCode());
     $('endFirst').hidden = one;
     text('endFirstName', one ? '' : `First idea: ${WL.NAMES[first.lawId]}`); text('endLastName', one ? WL.NAMES[last.lawId] : `Now: ${WL.NAMES[last.lawId]}`);

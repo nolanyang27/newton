@@ -128,6 +128,18 @@ button:disabled { opacity: 0.45; cursor: default; }
 .rule-label { display: block; font-size: 1.125rem; }
 .rule-text { display: block; font-weight: 700; font-size: 1.375rem; line-height: 1.2; }
 
+/* How sure Newton is: a red band for every value that fits, a red dot for the best one, a hollow dot for ours. */
+.gauge { display: block; }
+.gauge:not([style]) { display: none; }
+.gauge-bar { display: block; position: relative; height: 0.75rem; margin: 0.4rem 0.6rem 0.2rem;
+  background: linear-gradient(90deg, transparent var(--lo), color-mix(in srgb, var(--pen) 60%, transparent) var(--lo) var(--hi), transparent var(--hi)) center / 100% 0.6rem no-repeat, linear-gradient(var(--ink), var(--ink)) center / 100% 2.5px no-repeat; }
+.gauge-bar::before, .gauge-bar::after { content: ""; position: absolute; top: 50%; transform: translate(-50%, -50%); border: 2.5px solid var(--ink); border-radius: 50%; }
+.gauge-bar::before { left: var(--real); width: 1.15rem; height: 1.15rem; background: var(--paper); }
+.gauge-bar::after { left: var(--you); width: 0.85rem; height: 0.85rem; background: var(--pen); border-width: 2px; }
+.gauge-text { display: block; font-size: 1rem; line-height: 1.3; }
+/* The way back sits by the claim it answers. */
+.law-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; margin-bottom: -0.6rem; }
+
 /* ---------- Worlds ---------- */
 /* One strip, like the tabs of a folder: five worlds still fit on a phone. */
 .worlds { display: flex; width: fit-content; border: 2.5px solid var(--ink); border-radius: 1rem; overflow: hidden; }
@@ -139,6 +151,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 .world[data-result="kept"]::before { background: currentColor; }
 .world[data-result="broken"]::before { border: 0; border-radius: 0; background: currentColor; clip-path: polygon(18% 0, 50% 32%, 82% 0, 100% 18%, 68% 50%, 100% 82%, 82% 100%, 50% 68%, 18% 100%, 0 82%, 32% 50%, 0 18%); }
 .world[aria-selected="true"], .world[aria-selected="true"]:hover { background: var(--ink); color: var(--paper); }
+
+/* Three calls in one row: a tap answers and moves on. */
+.calls { display: grid; gap: 0.5rem; width: 100%; }
+.calls .say { font-weight: 650; line-height: 1.3; }
+.call-row { display: flex; gap: 0.4rem; }
+.call-row .answer { flex: 1 1 auto; width: auto; min-height: 3.125rem; padding: 0.3rem 0.5rem; background: var(--paper); font-size: 1.0625rem; font-weight: 700; line-height: 1.1; text-align: center; }
+@media (hover: hover) { .call-row .answer:hover { text-decoration: underline; text-decoration-thickness: 2.5px; text-underline-offset: 0.2em; } }
 
 .controls { display: grid; gap: 0.75rem; width: 100%; }
 .dial { display: grid; grid-template-columns: 1fr auto; align-items: baseline; font-weight: 600; }
@@ -168,6 +187,17 @@ input[type="range"]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-ra
 .pick:has(input:checked) span { font-weight: 700; }
 
 /* ---------- End ---------- */
+.step[data-step="end"] .actions { position: static; background: none; } /* first the sentence, then the button */
+.then-now { display: flex; gap: 0.9rem; width: 100%; }
+.then-now figure { flex: 0 1 12rem; margin: 0; }
+.then-now canvas { display: block; width: 100%; aspect-ratio: 4 / 3; margin-bottom: 0.4rem; border: 2.5px solid var(--ink); border-radius: 0.6rem; }
+.then-now figcaption { font-weight: 650; font-size: 1.0625rem; line-height: 1.2; }
+textarea { display: block; width: 100%; padding: 0.55rem 0.8rem; border: 2.5px solid var(--ink); border-radius: 0.6rem; background: var(--paper); color: var(--ink); font: inherit; line-height: 1.35; resize: vertical; }
+.why { display: grid; gap: 0.45rem; width: 100%; font-weight: 650; line-height: 1.3; }
+.why textarea { font-weight: 450; }
+.note a { font-weight: 600; text-underline-offset: 0.2em; text-decoration-thickness: 2px; }
+.code { font-weight: 800; letter-spacing: 0.06em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.note .code { font-size: 1.25em; }
 .attempts { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .attempts:has(li:only-child) { display: none; } /* one line drawn: nothing to compare */
 .attempts li { width: 7.5rem; font-size: 1rem; line-height: 1.2; font-weight: 600; }
@@ -218,6 +248,10 @@ input[type="range"]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-ra
   .outcome .ask { font-size: 1.625rem; }
   .actions .primary { flex: 1 1 auto; text-align: center; }
   .actions { width: 100%; bottom: calc(-1rem - env(safe-area-inset-bottom)); background: var(--sheet, var(--ground)); }
+  /* The question that moves the story on stays in reach while the words scroll. */
+  .calls { position: sticky; bottom: calc(-1rem - env(safe-area-inset-bottom)); z-index: 1; padding: 0.3rem 0 0.7rem; background: var(--sheet, var(--ground)); }
+  .call-row .answer { font-size: 1rem; padding-inline: 0.3rem; }
+  .gauge-text { font-size: 0.9375rem; }
   html[data-plain] { --sheet: var(--sky); }
   html[data-dust] { --sheet: #a9adb7; }
   .controls { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0 1.1rem; }
@@ -249,6 +283,10 @@ input[type="range"]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-ra
   #panel { left: 1.5rem; top: 3rem; bottom: 0; width: 21rem; }
   .note, .rule-label, .samples .chip { font-size: 0.9375rem; }
   .rule-text { font-size: 1.0625rem; }
+  .world { padding-inline: 0.5rem; font-size: 0.9375rem; }
+  .calls { position: sticky; bottom: -0.5rem; z-index: 1; padding: 0.2rem 0 0.7rem; background: var(--sky); }
+  .call-row .answer { font-size: 0.9375rem; padding-inline: 0.25rem; min-height: 2.75rem; }
+  .gauge-text { font-size: 0.875rem; }
   .ask, .law-name { font-size: 1.75rem; }
   .outcome .ask { font-size: 1.375rem; }
   .step { gap: 0.6rem; }

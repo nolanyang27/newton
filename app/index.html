@@ -73,7 +73,7 @@
 
   <div class="step" data-step="law" hidden>
     <div class="law">
-      <p class="note" id="lawNote">You drew</p>
+      <div class="law-top"><p class="note" id="lawNote">You drew</p><button class="quiet" type="button" data-go="misread" id="misread">Not what I meant</button></div>
       <h2 class="law-name" tabindex="-1" id="lawName"></h2>
       <div class="rules">
         <p class="rule" data-axis="hidden" id="hiddenRule" hidden><span class="rule-label" id="hiddenLabel"></span><span class="rule-text" id="hiddenText"></span></p>
@@ -85,8 +85,7 @@
     </div>
     <div class="actions">
       <button class="primary" type="button" id="live">Live in it</button>
-      <button class="quiet" type="button" id="testMore">Let Newton guess my next line</button>
-      <button class="quiet" type="button" data-go="misread" id="misread">That&rsquo;s not what I meant</button>
+      <button class="quiet" type="button" id="testMore">Guess my next line</button>
     </div>
     <div class="check" id="guess" hidden>
       <p class="say"><strong>Before you look:</strong> what will the Moon do now?</p>

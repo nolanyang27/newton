@@ -248,7 +248,7 @@ const tests = {
     const t = await open(b, size), { page } = t; // sideways speed falls to half, all at the same rate
     const run = Array.from({ length: 81 }, (_, i) => { const s = i / 80; return { t: 0.4 * s, x: 0.9 * (s - 0.25 * s * s) / 0.75, y: 0.784 * (1 - s * s) }; });
     await t.pen(run); await t.until('flash'); for (const k of [0.1, 0.2, 0.3]) await t.tap(WL.at(run, k)); await page.click('#find'); if (await t.step() === 'pair') await page.click('#pairA'); await t.until('law'); await page.waitForTimeout(1500); await t.snap('n-between');
-    assert.match(await page.textContent('#gaugeSideText'), /left at the floor\. Here: 100%/); assert.match(await page.textContent('#gaugeFallText'), /Here: 25%/);
+    assert.match(await page.textContent('#gaugeSideText'), /left at the floor\. Ours:\s100%/); assert.match(await page.textContent('#gaugeFallText'), /Ours:\s25%/);
     await page.click('#live'); if (await t.step() === 'worlds') { await t.result('basketball'); assert.match(await page.textContent('#sure'), /universes that could be yours/); await t.snap('n-ball'); }
     assert.deepEqual(t.log.errors, []); await t.close();
   },

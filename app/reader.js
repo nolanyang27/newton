@@ -146,7 +146,10 @@
   function decide(r, { fan = 0, seed = 1 } = {}) {
     const none = r.kinds[NOTHING], left = 1 - none || 1e-9, ours = r.kinds[OURS] / left;
     const pool = sample(r, Math.max(160, fan), { seed }), names = {};
-    pool.forEach((law) => { const id = nameOf(law), c = curvesOf(law); (names[id] = names[id] || []).push({ law, d: distance(c, r) }); });
+    // One line can't show what speed does. Until a second line says otherwise, run the plainest rule that fits.
+    const likely = r.lasts.indexOf(Math.max(...r.lasts)), lasts = r.lasts[likely] > 0.6 ? likely - 1 : 0, hold = r.hold > 0.6;
+    const plain = (law) => (!law.tau || !(law.sideways === 'fade' || law.sideways === 'grow') || law.lasts === lasts) && Boolean(law.hold) === hold;
+    pool.forEach((law) => { const id = nameOf(law), c = curvesOf(law), ok = plain(law); (names[id] = names[id] || []).push({ law: ok ? law : { ...law, lasts, hold: hold ? 0.5 : 0 }, d: distance(c, r) + (ok ? 0 : 0.03) }); });
     const top = Object.entries(names).map(([id, list]) => { list.sort((a, b) => a.d - b.d); return { id, p: list.length / pool.length, law: list[0].law }; });
     const mine = top.find((t) => t.id === 'keep-accel'); if (mine) mine.p = ours; else if (ours > 0.02) top.push({ id: 'keep-accel', p: ours, law: Object.assign(WL.makeLaw('keep', 'accel'), { kind: OURS }) });
     top.sort((a, b) => b.p - a.p);
@@ -191,21 +194,6 @@
   /** How a law's ball would go in another set-up, as points and as a few numbers to compare. */
   const second = (law, setup, n = 40) => WL.tableDrop(law, law.speed, n, SETUPS[setup]);
   function marks(law, setup) { const run = second(law, setup, 24), h = SETUPS[setup].height; return WL.resample(run, 8).flatMap((p) => [p.x, p.y / h * H]); }
-  /** Which second line would tell the most: for each set-up, how well the other set-ups could be foretold after seeing it. */
-  function bestSetup(pool) {
-    const n = pool.length, m = SETUPS.map((_, s) => pool.map((law) => marks(law, s))), slack = 2 * 8 * 0.06 ** 2;
-    const gap = (a, b) => { let d = 0; for (let k = 0; k < a.length; k++) d += (a[k] - b[k]) ** 2; return d; };
-    const left = SETUPS.map((_, s) => {
-      let total = 0;
-      for (let i = 0; i < n; i++) { // if universe i were the true one, how far off would the others still in play be?
-        let w = 0, miss = 0;
-        for (let j = 0; j < n; j++) { const k = Math.exp(-gap(m[s][i], m[s][j]) / slack); w += k; for (let o = 0; o < SETUPS.length; o++) if (o !== s) miss += k * Math.sqrt(gap(m[o][i], m[o][j]) / 8); }
-        total += miss / w;
-      }
-      return total / n;
-    });
-    return { setup: left.indexOf(Math.min(...left)), left };
-  }
   /** The app's guess at a line it hasn't seen: the possible path that sits most in the middle of all of them. */
   function guess(pool, setup) {
     const all = pool.map((law) => marks(law, setup)); let best = 0, low = Infinity;
@@ -213,5 +201,5 @@
     return pool[best];
   }
 
-  return { SIZE, POINTS, SETUPS, SIDE, FALL, MOMENTS, HALF, BENT, NOTHING, OURS, features, look, read, sample, decide, settle, numbers, gap, nameOf, curvesOf, second, bestSetup, guess, rng, get count() { return net().count; } };
+  return { SIZE, POINTS, SETUPS, SIDE, FALL, MOMENTS, HALF, BENT, NOTHING, OURS, features, look, read, sample, decide, settle, numbers, gap, nameOf, curvesOf, second, marks, guess, rng, get count() { return net().count; } };
 });

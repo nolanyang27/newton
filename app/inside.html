@@ -20,7 +20,7 @@
 
   <section class="lead">
     <h1>How Newton reads a line</h1>
-    <p>You draw a path and tap three camera flashes. A small neural network says which law of motion would make a ball move that way. Then a physics engine runs whole worlds on that law.</p>
+    <p>You draw a path and tap three camera flashes. Two small neural networks say which law of motion would make a ball move that way, and how sure they are. Then a physics engine runs whole worlds on that law.</p>
   </section>
 
   <section class="demo" aria-labelledby="demoHead">
@@ -45,6 +45,42 @@
     <h2>Why a line needs flashes</h2>
     <p>A line shows where the ball goes, but not when. Several laws can leave the same line. With the line alone the network&rsquo;s first choice is right <b data-n="line">59%</b> of the time. With three flashes it is right <b data-n="first">96.6%</b> of the time.</p>
     <p>While you draw, the dots behind your line are 400 universes: 12 laws, with their details set differently in each. The network checks them ten times a second and drops the ones your line has ruled out.</p>
+  </section>
+
+  <section class="demo between" aria-labelledby="betweenHead">
+    <h2 id="betweenHead">Ideas that have no name</h2>
+    <p>Real ideas don&rsquo;t come in 12 kinds. A second network, the reader, recovers the motion itself: how far the ball has gone sideways, and how far down, at every moment. The gray band is how unsure it is. Here it reads motions made on the spot that follow none of the 12 laws.</p>
+    <div class="demo-grid">
+      <canvas class="demo-stage" id="freeStage" role="img" aria-label="A simulated drawing of a ball that follows none of the 12 laws"></canvas>
+      <div class="demo-side">
+        <div class="plots">
+          <figure><figcaption>Gone sideways</figcaption><canvas class="plot" id="plotSide" role="img" aria-label="Share of the way sideways over time: true, recovered, and the band"></canvas></figure>
+          <figure><figcaption>Fallen</figcaption><canvas class="plot" id="plotFall" role="img" aria-label="Share of the way down over time: true, recovered, and the band"></canvas></figure>
+        </div>
+        <p class="demo-label" id="plotKey"><span class="key key-network">What the reader says</span> <span class="key key-truth">The truth</span></p>
+        <p class="demo-say" id="freeSay" role="status"></p>
+        <div class="demo-actions"><button class="primary" type="button" id="freeNext">Draw another</button></div>
+        <p class="score" id="freeScore"></p>
+      </div>
+    </div>
+    <h3>Tested on six kinds of motion it never trained on</h3>
+    <table class="numbers">
+      <caption>Average miss, in percent of the way, on <b data-n="curve.n">3,000</b> simulated drawings. Smaller is better.</caption>
+      <thead><tr><th scope="col">Method</th><th scope="col">Sideways</th><th scope="col">Falling</th><th scope="col">Both</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">The reader</th><td data-n="curve.reader.side"></td><td data-n="curve.reader.fall"></td><td data-n="curve.reader.both"></td></tr>
+        <tr><th scope="row">Smooth curve through your flashes</th><td data-n="curve.straight.side"></td><td data-n="curve.straight.fall"></td><td data-n="curve.straight.both"></td></tr>
+        <tr><th scope="row">Least squares</th><td data-n="curve.least.side"></td><td data-n="curve.least.fall"></td><td data-n="curve.least.both"></td></tr>
+        <tr><th scope="row">Nearest of the 12 laws</th><td data-n="curve.v2.side"></td><td data-n="curve.v2.fall"></td><td data-n="curve.v2.both"></td></tr>
+      </tbody>
+    </table>
+    <p>Its 80% band held the truth <b data-n="curve.band"></b> of the time. We wrote down these tests and what would count as passing before we trained it.</p>
+  </section>
+
+  <section>
+    <h2>One more line</h2>
+    <p>A single line can&rsquo;t show what speed does. Does a push last a set time, or a set distance? So Newton can guess your next line, for a ball twice as fast, before you draw it. Then it compares.</p>
+    <p>Across <b data-n="second.n"></b> simulated people, its guess at set-ups it hadn&rsquo;t seen was off by <b data-n="second.before"></b>&nbsp;cm on average after one line and <b data-n="second.after"></b>&nbsp;cm after two. We also let it choose which second line to ask for. That did no better than always asking for the fast ball, so it always asks for the fast ball.</p>
   </section>
 
   <section class="results" aria-labelledby="resultsHead">
@@ -106,6 +142,8 @@
 <script src="weights.js"></script>
 <script src="net.js"></script>
 <script src="practice.js"></script>
+<script src="reader-weights.js"></script>
+<script src="reader.js"></script>
 <script src="inside-data.js"></script>
 <script src="inside.js"></script>
 </body>

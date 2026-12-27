@@ -207,7 +207,7 @@
       [s.run, s.real].forEach(function (run) { if (has(run)) for (var i = 0; i < run.length; i += 4) far = Math.max(far, run[i].x, run[run.length - 1].x); });
       v.split = !!(s.shadows && has(s.run));
       v.wall = Math.max(0.8, far + 0.2);
-      v.span = v.split ? v.wall : Math.min(4.2, Math.max(d ? clamp(d.speed * Math.sqrt(2 * v.H / 9.8) * 3.54, 1.5, 4) : 1.5, far + 0.1));
+      v.span = v.split ? v.wall : Math.min(4.2, Math.max(d ? clamp(d.speed * Math.sqrt(2 * v.H / 9.8) * 2.4, 1.5, 4) : 1.5, far + 0.1));
       v.step = d ? d.speed * TICK : 0.17;                            // rolling balls are one flash apart,
       v.before = d ? Math.min(8, Math.floor(0.56 / v.step)) : 3;     // so a faster ball leaves wider gaps
     }
@@ -327,7 +327,7 @@
       if (has(s.drawing)) {
         T.stroke(p.pen, pen * (running ? 0.8 : 1.8), running && has(s.fit)); T.path(s.drawing.map(v.pos));
       }
-      if (has(s.fit)) { T.stroke(p.pen, pen * 0.7); T.path(s.fit.map(v.pos)); }
+      if (has(s.fit)) { T.stroke(running ? p.pen : p.ink, pen * 0.7); T.path(s.fit.map(v.pos)); if (!running) names(p, s, v, v.pos); }
 
       // The ball reaches the edge at a steady speed: evenly spaced strobe balls on the table top.
       var ball = s.ball || { x: 0, y: v.H };
@@ -367,6 +367,17 @@
         T.solid(p, a.x, a.y, br, true);
         T.text(String(n + 1), a.x, a.y + 1, br * 1.2, p.paper, 'center', 700);
       });
+    }
+
+    /* Two lines on one table: whose is whose, said under the place where each lands. */
+    function names(p, s, v, pos) {
+      if (!has(s.drawing) || !has(s.fit) || has(s.run)) return;
+      var size = v.small ? 14 : 18, end = function (a) { return pos({ x: a[a.length - 1].x, y: 0 }); }, both = [{ str: 'Yours', q: end(s.drawing) }, { str: 'Newton\u2019s guess', q: end(s.fit) }];
+      ctx.font = '700 ' + size + 'px "National Park", "Trebuchet MS", sans-serif';
+      both.forEach(function (o) { o.w = ctx.measureText(o.str).width; });
+      both.sort(function (a, b) { return a.q.x - b.q.x; });
+      var right = Math.max(Math.min(both[1].q.x + 4, v.R - 6 - both[1].w), v.L + 22 + both[0].w), left = Math.min(both[0].q.x - 4, right - 16), y = Math.max(both[0].q.y, both[1].q.y) + size * 1.6;
+      T.text(both[0].str, left, y, size, p.ink, 'right', 700); T.text(both[1].str, right, y, size, p.ink, 'left', 700);
     }
 
     /* Every universe that still fits the drawing, as thin lines. */
@@ -742,6 +753,7 @@
       }
       if (o.flood && o.flood.r > 1) { T.stroke(p.ink, pen); T.circle(o.flood.x, o.flood.y, o.flood.r); ctx.stroke(); }
       if (s.world === 'table' && has(s.universes) && !next) caption(p, s, view);
+      if (s.world === 'table') names(p, s, view, o.at);
       o.rings.forEach(function (q) { T.stroke(p.ink, pen * 0.6, true); T.circle(q.x, q.y, q.r); ctx.stroke(); });
       o.labels.forEach(function (q) { T.text(q.str, q.x + (q.dx || 0), q.y + (q.dy || 0), q.size, q.color || p.ink, q.align, q.weight); });
     }
@@ -750,6 +762,7 @@
     function render(s) {
       if (!T) resize();
       if (!W) return;
+      if (s.world === 'table' && s.lawId === 'keep-accel' && has(s.run)) s = Object.assign({}, s, { real: null }); // theirs is ours: one row of balls says it
       view = frame(s);
       // Scenes with no ground: the phone's panel then sits on the sky color instead (styles.css).
       var plain = s.world === 'moon' || s.world === 'string' || (s.world === 'hammer' && !deep);

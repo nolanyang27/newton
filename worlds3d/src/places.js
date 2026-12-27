@@ -16,19 +16,19 @@ export function patch(geo, material) {
 /* ---------- lines and balls every table-like scene uses ---------- */
 export class Marks {
   constructor(max = 70) {
-    this.draw = new Tube(mat.line); this.fit = new Tube(mat.line); this.ghost = new Tube(mat.faint); this.fan = new Fan();
+    this.draw = new Tube(mat.line); this.fit = new Tube(mat.line); this.guess = new Tube(mat.flatInk); this.ghost = new Tube(mat.faint); this.fan = new Fan();
     this.mine = new Balls(max); this.ours = new Balls(max, true);
-    this.group = group(this.draw.group, this.fit.group, this.ghost.group, this.mine.group, this.ours.group, this.fan.group);
+    this.group = group(this.draw.group, this.fit.group, this.guess.group, this.ghost.group, this.mine.group, this.ours.group, this.fan.group);
     this.ghost.group.traverse((o) => { o.castShadow = false; });
   }
   update(s, v, r, L, gap = TICK, place) {
     const px = 1 / v.k, running = has(s.run), t = s.t == null ? 1e9 : s.t;
     this.draw.set(s.drawing, v.pen * (running ? 0.42 : 0.9) * px);
-    this.fit.set(s.fit, v.pen * 0.38 * px);
+    this.fit.set(running && s.fit, v.pen * 0.38 * px); this.guess.set(!running && s.fit, v.pen * 0.42 * px); // without a run it is Newton's guess
     this.ghost.set(s.ghost, v.pen * 0.5 * px);
     this.fan.set(s.fan, v.pen * 0.42 * px);
     this.mine.begin(); this.ours.begin();
-    strobe(this.ours, s.real, t, gap, r, place); strobe(this.mine, s.run, t, gap, r, place);
+    strobe(this.ours, s.real, t, gap, r * 0.95, place); strobe(this.mine, s.run, t, gap, r, place);
     const br = v.br * px;
     if (s.hover) this.mine.add(s.hover.x, s.hover.y, 0, br * 0.85);
     (s.beads || []).forEach((q, n) => {

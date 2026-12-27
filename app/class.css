@@ -1,0 +1,112 @@
+/* The class map. A teacher often projects this, so the type is large: the claim on the left, the evidence on the right. */
+.page { overflow-x: hidden; }
+.page-top, .page-main { width: min(100% - 4.5rem, 80rem); margin-inline: auto; }
+.page-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding-block: 1.25rem; }
+.back { font-weight: 600; font-size: 1rem; text-underline-offset: 0.25em; text-decoration-thickness: 2px; }
+.page-main { padding-bottom: 5rem; }
+.page-main a:not(.quiet) { font-weight: 600; text-underline-offset: 0.2em; text-decoration-thickness: 2px; }
+.page-main .actions { position: static; background: none; flex-wrap: wrap; }
+.page-main h2 { font-weight: 750; font-size: clamp(1.75rem, 2.5vw, 2.375rem); line-height: 1.06; letter-spacing: -0.02em; text-wrap: balance; }
+.page-main h2:focus { outline: none; }
+
+/* ---------- Paste ---------- */
+.enter { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); column-gap: 4rem; margin-top: 2rem; }
+.enter h1 { grid-row: 1 / span 2; font-weight: 800; font-size: clamp(2.75rem, 5.4vw, 5rem); line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+.enter .say { grid-column: 1; grid-row: 3 / span 3; margin-top: 1.4rem; max-width: 34rem; }
+.enter label { grid-column: 2; grid-row: 1; margin-bottom: 0.45rem; font-weight: 700; }
+.enter textarea { grid-column: 2; grid-row: 2 / span 2; min-height: 11rem; font-weight: 600; letter-spacing: 0.04em; }
+.enter textarea::placeholder { color: var(--ink); opacity: 0.55; font-weight: 450; }
+.enter .note { grid-column: 2; grid-row: 4; min-height: 1.4em; margin-top: 0.5rem; }
+.enter .actions { grid-column: 2; grid-row: 5; margin: 0; }
+
+/* ---------- Result ---------- */
+#result { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 11fr); column-gap: 3.5rem; margin-top: 3rem; padding-top: 1.75rem; border-top: 2.5px solid var(--ink); scroll-margin-top: 0; }
+#result > * { grid-column: 2; }
+#result > h2 { grid-column: 1; margin-top: 4.5rem; }
+#result > h2 + * { margin-top: 4.5rem; }
+#result > .made-up { grid-column: 1 / -1; position: sticky; top: 0; z-index: 2; margin-bottom: 1.75rem; padding: 0.6rem 1rem; background: var(--ink); color: var(--paper); font-weight: 700; }
+#result > #headline { margin-top: 0; font-weight: 800; font-size: clamp(2.5rem, 4.2vw, 4rem); line-height: 0.98; letter-spacing: -0.03em; }
+#result > #headSay { grid-column: 1; margin-top: 1.1rem; }
+#result > .map { grid-column: 2; grid-row: 2 / span 2; margin: 0; }
+.page-main #result { grid-template-rows: auto auto 1fr; }
+
+#map { padding: 0.25rem 1rem 0.25rem 0.5rem; border: 2.5px solid var(--ink); background: var(--paper); }
+#map svg { display: block; width: 100%; height: auto; overflow: visible; }
+#map text { font: 500 13px "National Park", "Trebuchet MS", sans-serif; fill: var(--ink); }
+#map .axis { font-weight: 700; }
+#map .grid { stroke: var(--ink); stroke-opacity: 0.18; stroke-width: 1.5; }
+#map .home { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 0.1 6; stroke-linecap: round; }
+#map .moved { fill: none; stroke: var(--ink); stroke-opacity: 0.4; stroke-width: 1.3; }
+#map .student circle { fill: var(--ground); stroke: var(--ink); stroke-width: 2; }
+.map figcaption { margin-top: 0.6rem; }
+
+/* ---------- Plan: three things in order ---------- */
+.plan { counter-reset: step; display: grid; gap: 2.5rem; }
+.plan > li { counter-increment: step; position: relative; padding-left: 3.5rem; }
+.plan > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 2.4rem; height: 2.4rem; border: 2.5px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font-weight: 800; line-height: 1; }
+.plan h3 { margin: 0; font-weight: 750; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; padding-top: 0.3rem; }
+.plan .say { max-width: 40rem; margin-top: 0.3rem; }
+.plan .quiet { display: inline-flex; align-items: center; margin-top: 0.4rem; font-weight: 600; }
+.split { display: grid; gap: 0.45rem; margin-top: 1rem; max-width: 40rem; }
+.split li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; gap: 0 0.75rem; font-weight: 600; }
+.split b { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.split b::before { content: ""; flex: none; width: calc(var(--share) * 0.88); min-width: 3px; height: 1.25rem; background: var(--ink); border-radius: 0 4px 4px 0; }
+.pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.6rem 2rem; margin-top: 1rem; }
+.pairs li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 0.8rem; align-items: baseline; padding-top: 0.55rem; border-top: 2px solid var(--ink); break-inside: avoid; }
+.page-main .code { font-size: 1.0625rem; }
+
+/* ---------- Every idea, counted ---------- */
+#result > #ideasBox { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; margin-top: 4.5rem; }
+#ideasBox[hidden] { display: none; }
+#ideasBox table { width: 100%; border-collapse: collapse; line-height: 1.3; }
+#ideasBox th, #ideasBox td { padding: 0.6rem 1.25rem 0.6rem 0; text-align: left; vertical-align: baseline; }
+#ideasBox thead { border-bottom: 2.5px solid var(--ink); }
+#ideasBox tbody th { font-weight: 650; }
+#ideasBox td:nth-child(2) { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+  .page-top, .page-main { width: min(100% - 2.2rem, 40rem); }
+  .page-top { padding-block: 0.8rem; align-items: center; }
+  .enter, #result, #result > #ideasBox { display: block; }
+  .enter { margin-top: 1rem; }
+  .enter label { display: block; margin-top: 1.6rem; }
+  #result { margin-top: 2rem; }
+  #result > h2, #result > #ideasBox { margin-top: 3rem; }
+  #result > h2 + * { margin-top: 0.9rem; }
+  #result > .map { margin-top: 1.4rem; }
+  #ideasBox h2 { margin-bottom: 0.7rem; }
+  #map { padding: 0.25rem 0.9rem 0.4rem 0.7rem; }
+  #map text { font-size: 19px; }
+  #map text[transform] { translate: -12px 0; }
+  .plan > li { padding-left: 0; }
+  .plan h3 { padding: 0.3rem 0 0 3.1rem; min-height: 2.4rem; }
+  .split li { grid-template-columns: 7.4rem minmax(0, 1fr); }
+  #ideasBox th, #ideasBox td { padding-right: 0.7rem; }
+}
+
+/* ---------- On paper: the result alone, on two pages at most ---------- */
+@media print {
+  @page { margin: 12mm; }
+  html, body { background: #fff; }
+  body { font-size: 10.5pt; line-height: 1.3; min-height: 0; }
+  .page-top, .page-main { width: 100%; padding: 0; }
+  .page-top { padding-bottom: 3mm; }
+  .back, .enter, .plan .quiet { display: none !important; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  #result { display: grid; column-gap: 7mm; margin: 0; padding-top: 4mm; }
+  #result > #ideasBox { display: grid; }
+  #result > .made-up { position: static; margin-bottom: 4mm; }
+  #result > #headline { font-size: 24pt; }
+  .page-main h2 { font-size: 14pt; }
+  .plan h3 { font-size: 12pt; }
+  .plan { display: block; }
+  .plan > li + li { margin-top: 5mm; }
+  #result > h2, #result > h2 + *, #result > #ideasBox { margin-top: 6mm; }
+  #result > #headline + #headSay { margin-top: 3mm; }
+  #ideasBox th, #ideasBox td { padding-block: 1mm; }
+  .pairs { display: block; columns: 2; column-gap: 6mm; margin-top: 2mm; }
+  .pairs li { padding-block: 1mm 1.5mm; font-size: 9.5pt; line-height: 1.2; }
+  .page-main .code { font-size: 9.5pt; }
+  h2, h3 { break-after: avoid; }
+  tr, .split, .map { break-inside: avoid; }
+}
