@@ -1,4 +1,4 @@
-/* Wrong Law: draws the four worlds on a canvas. No state of the visit, no physics, no input.
+/* Newton: draws every world on a canvas. No state of the visit, no physics, no input.
    Colors come from styles.css ([data-universe] variables), so they live in one place. */
 (function (root) {
   'use strict';
@@ -18,7 +18,7 @@
     weights: { x0: -2.1, x1: 2.1, y0: 0, y1: 5.5, floor: true },
     runner: { x0: -1.9, x1: 2.5, y0: 0, y1: 2.05, floor: true },
     jump: { x0: -325, x1: 45, y0: 0, y1: 0, floor: true },
-    feather: { x0: -1.25, x1: 1.25, y0: 0, y1: 2.05, floor: true },
+    feather: { x0: -1.3, x1: 1.3, y0: 0, y1: 2.05, floor: true },
     hammer: { x0: -9, x1: 92, y0: -33, y1: 33 }
   };
   var AIR = { table: 1, basketball: 1, car: 1, runner: 1, jump: 1 }; // worlds with a side view and a sky for clouds
@@ -113,20 +113,39 @@
     canvas.width = w * d; canvas.height = h * d;
     var ctx = canvas.getContext('2d'), p = palette(o.lawId), T = Tools(ctx, 2.4);
     ctx.scale(d, d);
-    var k = Math.min((h - 26) / 0.86, (w - 34) / 1.05), ox = w * 0.27, oy = h - 16;
+    var id = o.scene || 'table', box = { table: [1.05, 0.86, 0.27, 16], runner: [2.6, 1.75, 0.34, 14], weights: [2.4, 5.6, 0.5, 14], string: [3.1, 3.4, 0.36, h * 0.36] }[id];
+    var k = Math.min((h - 26) / box[1], (w - 34) / box[0]), ox = w * box[2], oy = h - box[3];
+    if (id === 'string') k = Math.min((h - 14) / box[1], (w - 14) / box[0]);
     function pos(q) { return { x: ox + q.x * k, y: oy - q.y * k }; }
     ctx.fillStyle = p.sky; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = p.ground; ctx.fillRect(0, oy + 5, w, h);
-    var top = pos({ x: 0, y: TABLE.edgeY }).y + 5;
-    T.stroke(p.ink, 4); T.line(7, top + 2, ox, top + 2); T.line(ox - 7, top + 3, ox - 7, oy + 3);
-    T.stroke(p.pen, 3.4); T.path((o.stroke || []).map(pos));
+    if (id === 'string') {
+      T.stroke(p.ink, 1.6, true); T.circle(ox, oy, k); ctx.stroke();
+      T.stroke(p.ink, 2); T.line(ox, oy, ox + k * 0.6, oy + 2); T.circle(ox, oy, 3); ctx.fillStyle = p.ink; ctx.fill();
+    } else {
+      ctx.fillStyle = p.ground; ctx.fillRect(0, oy + 5, w, h);
+      if (id === 'runner') {
+        var f = { x: ox - 0.42 * k, y: oy + 1 };
+        T.stroke(p.ink, 3.4); T.line(f.x - 0.36 * k, f.y - 1, f.x + 0.36 * k, f.y - 1);
+        [[f.x, f.y - 0.8 * k, f.x + 0.16 * k, f.y - 3], [f.x, f.y - 0.8 * k, f.x - 0.2 * k, f.y - 3], [f.x, f.y - 0.85 * k, f.x + 0.06 * k, f.y - 1.22 * k], [f.x + 0.06 * k, f.y - 1.2 * k, ox, oy - 1.16 * k]].forEach(function (q) { T.line(q[0], q[1], q[2], q[3]); });
+        T.circle(f.x + 0.1 * k, f.y - 1.56 * k, 0.15 * k); ctx.fillStyle = p.ink; ctx.fill();
+      } else if (id === 'weights') {
+        var a = pos({ x: -0.8, y: 0 }), b = pos({ x: 0.8, y: 0 });
+        T.stroke(p.ink, 1.6, true); T.line(a.x, 12, a.x, oy); T.line(b.x, 12, b.x, oy);
+        T.circle(a.x, oy - 4, 8); ctx.fillStyle = p.ink; ctx.fill();
+        T.solid(p, b.x, Math.min(oy, pos({ x: 0, y: o.y || 0 }).y), 5.4, false);
+      } else {
+        var top = pos({ x: 0, y: TABLE.edgeY }).y + 5;
+        T.stroke(p.ink, 4); T.line(7, top + 2, ox, top + 2); T.line(ox - 7, top + 3, ox - 7, oy + 3);
+      }
+    }
+    if (has(o.stroke)) { T.stroke(p.pen, 3.4); T.path(o.stroke.map(pos)); }
     (o.flashes || []).forEach(function (q) { var s = pos(q); T.solid(p, s.x, s.y, 4.6, false); });
   }
 
   /* ---------- the stage ---------- */
   function create(canvas) {
     var ctx = canvas.getContext('2d'), T, W = 0, H = 0, dpr = 1, pen = 4;
-    var settled = null;      // the universe showing before a flood starts
+    var wasPlain = null, settled = null;      // the universe showing before a flood starts
     var view = null;         // framing of the world drawn last, for toWorld
 
     function resize() {
@@ -135,12 +154,13 @@
       pen = clamp(W / 300, 3, 4.5);
       T = Tools(ctx, pen);
       cache = {};
+      if (deep) deep.resize(W, H, sharp = Math.min(dpr, sharp || dpr));
     }
 
     /* The part of the window the panel leaves free, and how each world fits into it. */
     function frame(s) {
       var i = s.inset || {}, L = i.left || 0, Tp = i.top || 0, R = W - (i.right || 0), B = H - (i.bottom || 0);
-      var aw = R - L, ah = B - Tp, small = W <= 760 || (W <= 1000 && H > W), v = { L: L, T: Tp, R: R, B: B, aw: aw, ah: ah, small: small };
+      var aw = R - L, ah = B - Tp, small = W <= 760 || (W <= 1000 && H > W), v = { L: L, T: Tp, R: R, B: B, aw: aw, ah: ah, small: small, W: W, H: H };
       var land = small ? 26 : clamp(ah * 0.14, 56, 120);
       v.floor = B - land;
       if (s.world === 'basketball') {
@@ -171,6 +191,7 @@
     }
 
     function toWorld(clientX, clientY) {
+      if (deep && view) return deep.toWorld(clientX, clientY);
       var r = canvas.getBoundingClientRect(), v = view || frame({ world: 'table' });
       return { x: (clientX - r.left - v.ox) / v.k, y: (v.oy - (clientY - r.top)) / v.k };
     }
@@ -517,10 +538,11 @@
       [[-0.17, 0, 0.14, 0.62], [0.03, 0, 0.14, 0.62], [-0.24, 0.56, 0.48, 0.72]].forEach(function (q) { ctx.beginPath(); ctx.roundRect(c.x + q[0] * k, c.y - (q[1] + q[3]) * k, q[2] * k, q[3] * k, 0.07 * k); ctx.fill(); ctx.stroke(); });
       T.circle(c.x, c.y - 1.5 * k, 0.21 * k); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.roundRect(c.x - 0.14 * k, c.y - 1.6 * k, 0.28 * k, 0.18 * k, 0.08 * k); ctx.fillStyle = p.ink; ctx.fill();
-      [[-1], [1]].forEach(function (q) { T.stroke(p.ink, 0.13 * k); T.line(c.x + q[0] * 0.2 * k, c.y - 1.16 * k, c.x + q[0] * 0.33 * k, c.y - 1.68 * k); T.stroke(p.paper, 0.13 * k - pen * 1.4); T.line(c.x + q[0] * 0.2 * k, c.y - 1.16 * k, c.x + q[0] * 0.33 * k, c.y - 1.68 * k); });
-      if (s.realHeavy) { hammerTool(p, v.pos(s.realHeavy), k, true); plume(p, v.pos(s.realLight), k, true); }
-      hammerTool(p, v.pos(s.heavy || { x: -0.35, y: 1.6 }), k, false);
-      plume(p, v.pos(s.light || { x: 0.35, y: 1.6 }), k, false);
+      [[-1], [1]].forEach(function (q) { T.stroke(p.ink, 0.13 * k); T.line(c.x + q[0] * 0.2 * k, c.y - 1.16 * k, c.x + q[0] * 0.6 * k, c.y - 1.72 * k); T.stroke(p.paper, 0.13 * k - pen * 1.4); T.line(c.x + q[0] * 0.2 * k, c.y - 1.16 * k, c.x + q[0] * 0.6 * k, c.y - 1.72 * k); });
+      function wide(q, x, y) { return v.pos({ x: (q ? q.x : x) * 1.85, y: q ? q.y : y }); } // drawn apart, clear of the astronaut
+      if (s.realHeavy) { hammerTool(p, wide(s.realHeavy), k, true); plume(p, wide(s.realLight), k, true); }
+      hammerTool(p, wide(s.heavy, -0.35, 1.6), k, false);
+      plume(p, wide(s.light, 0.35, 1.6), k, false);
     }
     function hammerTool(p, c, k, real) {
       T.stroke(p.ink, real ? pen * 0.6 : 0.035 * k, real); T.line(c.x - 0.02 * k, c.y - 0.03 * k, c.x + 0.24 * k, c.y - 0.03 * k);
@@ -561,13 +583,60 @@
       ctx.restore();
     }
 
+    /* ---------- 3D ----------
+       world3d.js draws the same state in 3D on a canvas behind this one. Until it has loaded, or if
+       the device can't run it, the flat drawing above is what people see. */
+    var deep = null, deepFailed = false, back = null, sharp = 0, slow = 0, seen = 0, last = 0;
+    function start3D() {
+      if (deep || deepFailed || !root.WL3D) return;
+      try {
+        back = document.createElement('canvas'); back.setAttribute('aria-hidden', 'true');
+        back.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none';
+        canvas.parentNode.insertBefore(back, canvas);
+        deep = root.WL3D.create(back); sharp = Math.min(dpr, W <= 760 ? 1.75 : 2); deep.resize(W, H, sharp);
+        back.addEventListener('webglcontextlost', stop3D);
+      } catch (e) { stop3D(); }
+    }
+    function stop3D() { deepFailed = true; deep = null; if (back) back.remove(); back = null; }
+
+    /* Keep it smooth: if frames come late, draw fewer pixels, and as a last resort go back to 2D. */
+    function pace() {
+      var now = performance.now(), gap = now - last; last = now;
+      if (gap > 250 || root.WL3D_ANY) return; // a pause, not a slow frame
+      seen++; if (gap > 24) slow++;
+      if (seen < 45) return;
+      if (slow > 25) { if (sharp > 1) deep.resize(W, H, sharp = Math.max(1, sharp * 0.75)); else if (slow > 40) stop3D(); }
+      seen = slow = 0;
+    }
+
+    function render3D(s, next, f) {
+      view.pen = pen; view.br = view.small ? 13 : 15;
+      var o = deep.render(s, view, palette(next), palette(settled), next === settled ? 1 : f, palette), p = palette(next);
+      ctx.clearRect(0, 0, W, H);
+      if (!view.small && next && view.L > 40) { // a plain margin for the words, like the edge of a print
+        var edge = view.L - 12;
+        ctx.save(); if (o.flood) { T.circle(o.flood.x, o.flood.y, o.flood.r); ctx.clip(); }
+        ctx.fillStyle = p.sky; ctx.fillRect(0, 0, edge, H); T.stroke(p.ink, pen); T.line(edge, -9, edge, H + 9);
+        ctx.restore();
+      }
+      if (o.flood && o.flood.r > 1) { T.stroke(p.ink, pen); T.circle(o.flood.x, o.flood.y, o.flood.r); ctx.stroke(); }
+      o.rings.forEach(function (q) { T.stroke(p.ink, pen * 0.6, true); T.circle(q.x, q.y, q.r); ctx.stroke(); });
+      o.labels.forEach(function (q) { T.text(q.str, q.x + (q.dx || 0), q.y + (q.dy || 0), q.size, q.color || p.ink, q.align, q.weight); });
+    }
+
     /* One frame. While flood runs 0 to 1, the new universe grows out of the visitor's line. */
     function render(s) {
       if (!T) resize();
       if (!W) return;
       view = frame(s);
+      // Scenes with no ground: the phone's panel then sits on the sky color instead (styles.css).
+      var plain = s.world === 'moon' || s.world === 'string' || (s.world === 'hammer' && !deep);
+      if (plain !== wasPlain) root.document.documentElement.toggleAttribute('data-plain', wasPlain = plain);
       var next = s.lawId || null, f = s.calm || s.flood == null ? 1 : s.flood;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      start3D();
+      if (deep) pace();
+      if (deep) { render3D(s, next, f); if (f >= 1) settled = next; return; }
       if (f >= 1 || next === settled) {
         if (f >= 1) settled = next;
         paint(palette(next), s, view);

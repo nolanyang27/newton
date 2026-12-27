@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const WL = require('../app/engine.js'), Net = require('../app/net.js');
-const { makeSet, nonsense } = require('./hand.js');
+const { makeSet, nonsense } = require('../app/practice.js');
 const mark = (run) => [0.1, 0.2, 0.3].map((t) => WL.at(run, t));
 
 test('a finished drawing gives chances that add up to one', () => {

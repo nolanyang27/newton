@@ -3,19 +3,23 @@
    Quick, Draw! data, CC BY 4.0) and smooth random waves. No drawing of ours here was made by a person. */
 const fs = require('fs');
 const WL = require('../app/engine.js');
-const { rng } = require('../tests/hand.js');
+const { rng } = require('../app/practice.js');
 
 const H = WL.GEO.table.height, N = 60, PEN = 64;
 
 /** Rows of 64 sideways offsets from a straight line, as a share of its length. */
 function loadPen(file, from = 0, to = Infinity) {
   const b = fs.readFileSync(file), all = file.endsWith('.i16')
-    ? Float32Array.from(new Int16Array(b.buffer, b.byteOffset, b.length / 2), (v) => v / 100000)
+    ? Float32Array.from(new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), (v) => v / 100000)
     : new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
   return all.subarray(from * PEN, Math.min(all.length, to * PEN));
 }
 /** Rows of 64 points: squiggles, zigzags and circles, start at 0, largest side 1. */
-function loadDoodles(file) { const b = fs.readFileSync(file); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }
+function loadDoodles(file) {
+  const b = fs.readFileSync(file);
+  return file.endsWith('.i16') ? Float32Array.from(new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), (v) => v / 30000)
+    : new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+}
 
 /** A law with random details. A little wider than the test sets, so the edges are learned too. */
 function randomLaw(r, id = WL.LAWS[Math.floor(r.u() * WL.LAWS.length)]) {
@@ -28,10 +32,10 @@ function randomLaw(r, id = WL.LAWS[Math.floor(r.u() * WL.LAWS.length)]) {
 
 /** hand: { pen: size of real wobble, wave: size of smooth wobble (m), jitter, start, bend, round, timing } */
 function randomHand(r) {
-  const real = r.u() < 0.6;
+  const real = r.u() < 0.6, up = r.u() < 0.35 ? 1.5 : 1; // a third of the hands are really shaky
   return {
-    pen: real ? Math.exp(r.in(Math.log(0.5), Math.log(4))) : 0, wave: real ? r.in(0, 0.015) : r.in(0.005, 0.045),
-    jitter: r.in(0, 0.008), start: r.in(0.005, 0.045), bend: r.in(0.02, 0.13), round: r.u() < 0.6 ? r.in(0, 0.06) : 0, timing: r.in(0.004, 0.026),
+    pen: real ? up * Math.exp(r.in(Math.log(0.5), Math.log(4))) : 0, wave: up * (real ? r.in(0, 0.015) : r.in(0.005, 0.04)),
+    jitter: r.in(0, 0.009), start: r.in(0.005, 0.045), bend: up * r.in(0.02, 0.11), round: r.u() < 0.6 ? r.in(0, 0.06) : 0, timing: up * r.in(0.004, 0.024),
   };
 }
 

@@ -251,6 +251,12 @@
     S.since = clock;
     panel.querySelector('#probeAsk').focus({ preventScroll: true });
   }
+  /** The question they last answered with a wrong rule. Finding our universe by switching rules doesn't settle it. */
+  const unsettled = () => Object.keys(S.answers).find((q) => S.answers[q]);
+  function retry() {
+    const scene = unsettled(), old = S.probe && S.probe.scene === scene ? S.probe : { scene, line: null };
+    S.probe = old; startProbe(scene, W.WHY.again, true); S.probe.fixed = true;
+  }
   const lastDraw = () => S.attempts.filter((a) => !a.scene).pop();
   function probeGo() {
     if (!S.law) return answerProbe();
@@ -275,7 +281,7 @@
     }
     buildDials(world);
     const left = toSee();
-    text('next', left.length ? `Next: ${NEXT[left[0]]}` : S.drawn && S.law.id === OURS ? 'Finish' : S.law.id === OURS ? (S.won ? 'Finish' : 'Now draw it') : S.won ? 'Switch another rule' : 'Change your law');
+    text('next', left.length ? `Next: ${NEXT[left[0]]}` : S.drawn && S.law.id === OURS ? 'Finish' : S.law.id === OURS ? (S.won ? 'Finish' : unsettled() ? 'Answer it again' : 'Now draw it') : S.won ? 'Switch another rule' : 'Change your law');
     const same = S.law.id === OURS;
     $('showReal').parentElement.hidden = $('key').hidden = same;
     if (stepIn) go('worlds'); else { S.since = clock; measure(); }
@@ -355,8 +361,8 @@
     const n = kept().length, right = S.law.id === OURS, rule = S.law.rule;
     text('changeAsk', right ? 'This one keeps every world' : `Kept ${n} of ${S.worlds.length} worlds`);
     text('changeName', WL.NAMES[S.law.id]);
-    text('changeSay', S.won ? 'One switched rule is enough to break it. Pick another and live in it.' : right ? 'You found it by switching rules. Can you draw how a ball falls under it?' : hint(S.law));
-    text('changeDraw', S.won ? 'Back to our universe' : right ? 'Now draw it' : rule && S.drawn ? 'Answer it again' : 'Draw a new line');
+    text('changeSay', S.won ? 'One switched rule is enough to break it. Pick another and live in it.' : right ? (unsettled() ? 'You found it by switching rules. Can you answer the question under it?' : 'You found it by switching rules. Can you draw how a ball falls under it?') : hint(S.law));
+    text('changeDraw', S.won ? 'Back to our universe' : (right || rule) && unsettled() ? 'Answer it again' : right ? 'Now draw it' : 'Draw a new line');
     text('tally', 'Or switch a rule and watch the drop:');
     // Hidden rules sit on top of our two; show them once one has come up, or after the win.
     $('pickSide').parentElement.hidden = $('pickFall').parentElement.hidden = Boolean(rule);
@@ -537,7 +543,7 @@
     if (!b) return;
     if (b.dataset.sample) { if (!S.sample) playSample(b.dataset.sample); }
     else if (b.id === 'changeDraw' && S.won) home();
-    else if (b.id === 'changeDraw' && S.law.rule && S.drawn) { startProbe(S.probe.scene, W.WHY.again, true); S.probe.fixed = true; }
+    else if (b.id === 'changeDraw' && unsettled() && (S.law.rule || S.law.id === OURS)) retry();
     else if (b.dataset.go === 'redraw') startDraw(true);
     else if (b.dataset.go === 'misread') misread();
     else if (b.dataset.guess) { S.guess = b.dataset.guess; enterWorlds('moon'); }
@@ -558,7 +564,7 @@
     const left = toSee();
     if (left.length) return openWorld(left[0]);
     for (const w of S.worlds) document.querySelector(`.world[data-world="${w}"]`).dataset.result = S.results[w].outcome;
-    if (S.law.id === OURS && S.won) home(); else if (S.law.id === OURS && S.drawn) win(); else if (S.law.id === OURS) startDraw(true); else startChange();
+    if (S.law.id === OURS && S.won) home(); else if (S.law.id === OURS && S.drawn) win(); else if (S.law.id === OURS) { if (unsettled()) retry(); else startDraw(true); } else startChange();
   };
   $('home').onclick = (e) => { e.preventDefault(); restart(); };
   const explore = () => { pickRule('sideways', 'fade'); startChange(); };

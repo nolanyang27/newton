@@ -1,32 +1,51 @@
-# Newton
-Live in the universe you just drew.
+# Newton: draw your universe
 
-Draw how you think a ball falls off a table. Tap where it is at three camera flashes. Newton works out which of 12 laws of motion your drawing implies, then runs a basketball shot, two braking cars and the Moon on that law. Watch your idea break, change it, and try again until the sky turns blue.
+![A table, a red ball and a drawn path, next to a sky colored by the law it implies](app/preview.jpg)
 
-## Run it
-Open `app/index.html` in any modern browser. There is nothing to install and nothing leaves your device.
+Draw how you think a ball falls off a table. Newton works out which law of motion your drawing implies, then runs whole worlds on that law: a free throw, two braking cars, the Moon. Watch your idea break, change it, and try again until the sky turns blue.
 
-To host it, upload the `app` folder anywhere that serves plain files. Then change `preview.jpg` in the `og:image` line of index.html to its full address, so shared links show the picture.
+## Try it in 30 seconds
+1. Open `app/index.html` in any modern browser. There is nothing to install.
+2. Press **Cartoon cliff**, then **Find my law**, then **Live in it**.
+3. Now draw what you really think happens.
 
-## How it reads a drawing
-1. **Two questions.** A line shows where the ball goes, not when. The three flashes add the time.
-2. **Twelve laws.** Each law answers two questions. What happens to motion: it keeps going, runs out, ends at once, or keeps building. What weight does: adds speed, sets one speed, or waits.
-3. **Averaging, not best fit.** Each law is scored by how well its whole family of shapes explains the drawing on average. A flexible law can't win just by bending to fit.
-4. **It can say no.** When two laws are close, it shows both and asks. When nothing fits, it says so.
+Everything runs in your browser. Your drawing never leaves your device.
 
-The worlds use the law exactly as read, with real sizes: a free throw, UK Highway Code braking distances and the Moon's real distance and speed.
+## How it works
+1. **You draw a line and tap three camera flashes.** A line shows where the ball goes. The flashes add when.
+2. **A neural network reads it** (`app/net.js`). It gives the chance of each of 12 laws, and the chance that none fits. It was trained from scratch on 3.9 million drawings simulated by our own physics engine, shaken with the wobble of real pen strokes. While you draw, it rules out universes among 400.
+3. **It can say no.** When two laws are close, it shows both and asks. When nothing fits, it says so.
+4. **The physics engine runs your law** (`app/engine.js`) in real sizes: a free throw, UK Highway Code braking distances, the Moon's real distance and speed.
+5. **A second look** (`app/ask.js`). A perfect drawing can hide a wrong idea, such as heavy things falling faster. Newton picks up to two more questions, the ones most likely to catch it, and shows the world where that idea breaks: a jump at the equator, a hammer and a feather on the Moon, or a hammer throw.
 
-## Check it
+The page `app/inside.html` shows the network reading live.
+
+## Results
+RESULTS_TABLE
+
+Every score comes from simulated drawings, not from people. Details, counts and how to repeat each one: [numbers.md](numbers.md).
+
+## Run and check it
 ```
-npm test                 # engine tests, Node 18 or newer, no installs
-node tests/score.js final 250   # the results in numbers.md
-node tests/browser.js    # drives the page; needs: npm i -g playwright
+npm start                          # serves the app at http://localhost:8080
+npm test                           # physics, network and question tests; Node 18 or newer, no installs
+node tests/score.js final pen      # repeats the main result (also: normal, shaky, doodles)
+node tests/questions.js final      # does choosing the next question help?
+node tests/browser.js              # drives the page; needs: npm i -g playwright
 ```
+To train it again, see the first lines of the files in `train/`: `strokes.py`, then `make.js`, `train.py` and `export.py`. Training takes about 15 minutes on a 4-core CPU, with Python, NumPy and JAX. No graphics card needed.
 
-| File | What it does |
+| Folder | What's in it |
 |---|---|
-| app/engine.js | laws, worlds, inference |
-| app/scene.js, app/styles.css | everything you see |
-| app/app.js, app/words.js | screens, input, sentences |
-| tests/ | tests, the simulated hand, the baseline, results |
-| numbers.md | every measured number and how to reproduce it |
+| app/ | the whole site: engine.js (laws and worlds), net.js and weights.js (the network), ask.js (the second look), scene.js and world3d.js (drawing), app.js and words.js (screens and sentences), inside.* (the How it works page) |
+| train/ | makes the simulated drawings and trains the network |
+| tests/ | tests, the held-out results and what they were scored on |
+| worlds3d/ | source of app/world3d.js |
+
+To host it, upload the `app` folder anywhere that serves plain files, then set the full address of `preview.jpg` in the `og:image` line of index.html.
+
+## Credits
+Pen strokes from Google's Quick, Draw! dataset (CC BY 4.0), three.js (MIT) and the National Park typeface (OFL). Every source, for data and for facts: [CREDITS.md](CREDITS.md).
+
+## License
+[MIT](LICENSE) for our code. The font and the pen strokes keep their own licenses.

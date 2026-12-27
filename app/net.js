@@ -91,7 +91,7 @@
   }
 
   /* ---------- From chances to an answer ---------- */
-  const SURE = 0.7, PAIR = 0.75, NONE = 0.5;
+  const SURE = 0.8, PAIR = 0.75, NONE = 0.5;
 
   /** Laws that could have drawn this line, before any timing is known. */
   function lineOnly(stroke) { const r = read(stroke); return WL.LAWS.filter((_, i) => r.p[i] > 0.05); }

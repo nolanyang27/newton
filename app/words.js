@@ -16,7 +16,7 @@
 
   const START = {
     basketball: ['Same shot, your law', 'In a real gym, this free throw goes in.'],
-    car: ['Both cars brake at the line', 'One is going 30 mph, the other 60. The dotted marks show where real cars stop.'],
+    car: ['Both cars brake at the line', 'One is going 30 mph, the other 60. The marks on the road show where real cars stop.'],
     moon: ['One month for your Moon', 'It starts where the real one is, at its real speed.'],
     jump: ['Jump straight up at the equator', 'The ground there moves east at 465 meters a second.'],
     feather: ['Hammer and feather, on the Moon', 'Apollo 15 did this in 1971. No air, so nothing slows the feather.'],

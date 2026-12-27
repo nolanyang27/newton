@@ -83,7 +83,7 @@ test('hidden runs never contain broken numbers', () => {
 
 /* ---------- questions ---------- */
 const Ask = require('../app/ask.js');
-const { rng } = require('./hand.js');
+const { rng } = require('../app/practice.js');
 const wobble = (pts, r, sd) => { const a = r.n() * sd, b = r.n() * sd, c = r.in(0.6, 1.6), q = r.in(0, 6); return pts.map((p, i) => { const s = i / (pts.length - 1), g = Math.sin(6.283 * c * s + q) - Math.sin(q); return { x: p.x + a * g * Math.min(1, s * 5), y: p.y + b * g * Math.min(1, s * 5) }; }); };
 const range = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
 

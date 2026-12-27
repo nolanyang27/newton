@@ -18,6 +18,7 @@ async function open(browser, size, opts = {}) {
   page.on('console', (m) => m.type() === 'error' && log.errors.push(m.text()));
   page.on('request', (r) => log.requests.push(r.url()));
   await page.addInitScript(() => { let v; Object.defineProperty(window, 'WLScene', { get: () => v, set(o) { const c = o.create; o.create = (k) => (window.__scene = c(k)); v = o; } }); });
+  if (process.env.WL3D) await page.addInitScript(() => { window.WL3D_ANY = true; }); // draw in 3D even without a graphics card (slow)
   await page.goto(URL); await page.waitForTimeout(150);
   const snap = async (n) => { if (OUT) await page.screenshot({ path: path.join(OUT, `${size}-${n}.png`) }); };
   const px = (p) => page.evaluate((q) => { const o = __scene.toWorld(0, 0), a = __scene.toWorld(100, 100); return { x: (q.x - o.x) / (a.x - o.x) * 100, y: (q.y - o.y) / (a.y - o.y) * 100 }; }, p);
@@ -123,6 +124,16 @@ const tests = {
     for (let i = 0; i < 3; i++) await page.click('#next');
     await t.until('win'); await page.waitForTimeout(500); await t.snap('h-win'); assert.equal(await page.locator('.attempts li').count(), 3);
     assert.deepEqual(t.log.errors, []); await t.close();
+  },
+  async 'switching a hidden rule off still asks for the right answer'(b, size) {
+    const t = await open(b, size), { page } = t;
+    await t.drawLaw('keep-accel', 2); await t.until('law'); await page.click('#live'); await t.answer(false); await t.until('law');
+    await page.click('#live'); for (let i = 0; i < 3; i++) await page.click('#next'); await t.until('change');
+    await page.check('input[name="hidden"][value="out"]'); assert.match(await t.heading(), /Kept 3 of 4/); await page.waitForTimeout(400); await t.snap('s-out');
+    await page.check('input[name="hidden"][value=""]'); assert.equal(await t.heading(), 'This one keeps every world');
+    await page.click('#changeLive'); await t.until('worlds'); for (let i = 0; i < 3; i++) await page.click('#next');
+    assert.equal(await t.answer(true), 'weights'); await page.click('#probeGo'); for (let i = 0; i < 3; i++) await page.click('#next');
+    await t.until('win'); assert.deepEqual(t.log.errors, []); await t.close();
   },
   async 'the other two questions catch their wrong ideas too'(b, size) {
     const t = await open(b, size), { page } = t;

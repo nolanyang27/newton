@@ -1,4 +1,4 @@
-/* Wrong Law. The page is the universe: one full-window scene, words standing in its sky. */
+/* Newton. The page is the universe: one full-window scene, words standing in its sky. */
 @font-face {
   font-family: "National Park";
   src: url("fonts/national-park.woff2") format("woff2");
@@ -59,13 +59,14 @@ body[data-step="flash"] #stage { cursor: pointer; }
 /* ---------- Header ---------- */
 .top {
   position: fixed; z-index: 2; inset: 0 0 auto 0;
-  display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem;
   padding: 1.25rem 2.25rem;
   pointer-events: none;
 }
 .top > * { pointer-events: auto; }
 .brand { font-weight: 800; font-size: 1.375rem; letter-spacing: -0.01em; text-decoration: none; }
-.steps { display: flex; gap: 1.5rem; font-size: 1rem; }
+.inside { font-weight: 600; font-size: 1rem; text-underline-offset: 0.25em; text-decoration-thickness: 2px; }
+.steps { margin-left: auto; display: flex; gap: 1.5rem; font-size: 1rem; }
 .steps li { padding-bottom: 0.2rem; border-bottom: 3px solid transparent; }
 .steps li[aria-current="step"] { font-weight: 700; border-color: var(--ink); }
 
@@ -127,9 +128,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 .rule-text { display: block; font-weight: 700; font-size: 1.25rem; line-height: 1.25; }
 
 /* ---------- Worlds ---------- */
-.worlds { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.world { display: inline-flex; align-items: center; gap: 0.4rem; padding-inline: 0.65rem 0.8rem; font-size: 1rem; }
-.world::before { content: ""; flex: none; width: 0.95rem; height: 0.95rem; border: 2.5px solid currentColor; border-radius: 50%; }
+/* One strip, like the tabs of a folder: five worlds still fit on a phone. */
+.worlds { display: flex; width: fit-content; border: 2.5px solid var(--ink); border-radius: 1rem; overflow: hidden; }
+.world { display: grid; justify-items: center; align-content: center; gap: 0.2rem; min-height: 3.5rem; padding: 0.35rem 0.8rem; border: 0; border-radius: 0; font-size: 1rem; line-height: 1.1; }
+.world:not([hidden]) ~ .world:not([hidden]) { border-left: 2px solid var(--ink); }
+.world:focus-visible { outline-offset: -5px; border-radius: 0.7rem; }
+.world[aria-selected="true"]:focus-visible { outline-color: var(--paper); }
+.world::before { content: ""; width: 0.95rem; height: 0.95rem; border: 2.5px solid currentColor; border-radius: 50%; }
 .world[data-result="kept"]::before { background: currentColor; }
 .world[data-result="broken"]::before { border: 0; border-radius: 0; background: currentColor; clip-path: polygon(18% 0, 50% 32%, 82% 0, 100% 18%, 68% 50%, 100% 82%, 82% 100%, 50% 68%, 18% 100%, 0 82%, 32% 50%, 0 18%); }
 .world[aria-selected="true"], .world[aria-selected="true"]:hover { background: var(--ink); color: var(--paper); }
@@ -194,7 +199,7 @@ input[type="range"]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-ra
 /* ---------- Phone: the scene on top, the panel set into the ground under it ---------- */
 @media (max-width: 760px), (max-width: 1000px) and (orientation: portrait) {
   body { font-size: 1.0625rem; }
-  .top { padding: 0.8rem 1.1rem; }
+  .top { padding: 0.8rem 1.1rem; align-items: center; gap: 1rem; }
   .brand { font-size: 1.2rem; }
   .steps { gap: 0.4rem; }
   .steps li { width: 0.75rem; height: 0.75rem; padding: 0; overflow: hidden; text-indent: 2rem; white-space: nowrap; border: 2px solid var(--ink); border-radius: 50%; }
@@ -206,10 +211,9 @@ input[type="range"]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-ra
   .outcome .ask { font-size: 1.625rem; }
   .actions .primary { flex: 1 1 auto; text-align: center; }
   .actions { width: 100%; bottom: calc(-1rem - env(safe-area-inset-bottom)); background: var(--sheet, var(--ground)); }
-  body[data-step="worlds"][data-world="moon"] { --sheet: var(--sky); }
+  html[data-plain] { --sheet: var(--sky); }
   .controls { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0 1.1rem; }
-  .world { padding-inline: 0.5rem 0.65rem; font-size: 0.9375rem; gap: 0.3rem; }
-  .worlds { flex-wrap: nowrap; }
+  .world { padding-inline: 0.55rem; font-size: 0.9375rem; min-height: 3.1rem; }
   .attempts { flex-wrap: nowrap; overflow-x: auto; width: 100%; }
   .attempts li { flex: none; width: 5.5rem; font-size: 0.9375rem; }
   .attempts canvas { width: 5.5rem; height: 4.125rem; }
