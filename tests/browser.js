@@ -32,8 +32,21 @@ async function open(browser, size, opts = {}) {
   };
   const tap = async (p) => { const a = await px(p); await page.mouse.click(a.x, a.y); };
   const drawLaw = async (id, v, x) => { const d = drop(id, v, x); await pen(d.stroke); await until('flash'); for (const f of d.flashes) await tap(f); await page.click('#find'); };
+  const drag = async (pts) => { let a = await px(pts[0]); await page.mouse.move(a.x, a.y); await page.mouse.down(); for (const p of pts) { a = await px(p); await page.mouse.move(a.x, a.y); } await page.mouse.up(); };
+  const line = (f) => Array.from({ length: 25 }, (_, i) => f(i / 24));
+  const RIGHT = { weights: () => tap({ x: 0.7, y: 0.08 }), string: () => drag(line((s) => ({ x: 1, y: 2 * s }))), runner: () => drag(line((s) => ({ x: 1.5 * s, y: 1.225 * (1 - s * s) - 0.01 * s }))) };
+  const WRONG = { weights: () => tap({ x: 0.7, y: 2.5 }), string: () => drag(line((s) => ({ x: Math.cos(1.6 * s), y: Math.sin(1.6 * s) }))), runner: () => drag(line((s) => ({ x: 0.02 * s, y: 1.225 - 1.24 * s }))) };
+  /** Answers one hidden-rule question; returns which one it was. */
+  const answer = async (right = true, name) => {
+    await until('probe'); const scene = await page.evaluate(() => document.body.dataset.world);
+    await page.waitForTimeout(2600); if (name) await snap(`${name}-${scene}`);
+    await (right ? RIGHT : WRONG)[scene](); if (scene === 'weights') await page.click('#probeGo');
+    if (right) { await page.waitForTimeout(600); if (name) await snap(`${name}-${scene}-right`); }
+    return scene;
+  };
+  const rightTwice = async (name) => { const a = await answer(true, name); await page.click('#probeGo'); const c = await answer(true, name); await page.click('#probeGo'); await until('worlds'); return [a, c]; };
   const result = (w) => page.waitForFunction((n) => document.querySelector('#outcome').dataset.result && document.body.dataset.world === n, w, { timeout: 15000 });
-  return { page, log, snap, px, step, heading, until, pen, tap, drawLaw, result, close: () => ctx.close() };
+  return { page, log, snap, px, step, heading, until, pen, tap, drawLaw, result, drag, answer, rightTwice, close: () => ctx.close() };
 }
 
 const tests = {
@@ -54,8 +67,8 @@ const tests = {
     await page.click('#changeDraw'); await t.until('draw'); await t.snap('6-redraw');
     await t.drawLaw('keep-accel', 2); await t.until('law'); await page.waitForTimeout(1800);
     assert.equal(await t.heading(), 'Our Universe'); await t.snap('7-ours');
-    await page.click('#live');
-    for (const w of ['basketball', 'car', 'moon']) {
+    await page.click('#live'); assert.deepEqual(await t.rightTwice('7'), ['string', 'weights']);
+    for (const w of ['hammer', 'feather', 'basketball']) {
       await t.result(w); await page.waitForTimeout(300); await t.snap(`8-${w}`);
       assert.equal(await page.getAttribute('#outcome', 'data-result'), 'kept', w);
       await page.click('#next');
@@ -74,15 +87,15 @@ const tests = {
     assert.equal(await t.heading(), 'The Elevator');
     await page.click('#live'); for (let i = 0; i < 3; i++) await page.click('#next'); await t.until('change');
     await page.check('input[value="keep"]'); await page.check('input[value="accel"]');
-    assert.equal(await t.heading(), 'This one keeps all three');
+    assert.equal(await t.heading(), 'This one keeps every world');
     await page.click('#changeLive'); await t.until('worlds'); for (let i = 0; i < 3; i++) await page.click('#next');
     await t.until('draw');
-    await t.drawLaw('keep-accel', 1.4); await t.until('law'); await page.click('#live'); for (let i = 0; i < 3; i++) await page.click('#next');
+    await t.drawLaw('keep-accel', 1.4); await t.until('law'); await page.click('#live'); await t.rightTwice(); for (let i = 0; i < 3; i++) await page.click('#next');
     await t.until('win'); assert.deepEqual(t.log.errors, []); await t.close();
   },
   async 'a right first drawing goes on to break our universe'(b, size) {
     const t = await open(b, size), { page } = t;
-    await t.drawLaw('keep-accel', 2); await t.until('law'); await page.click('#live'); for (let i = 0; i < 3; i++) await page.click('#next');
+    await t.drawLaw('keep-accel', 2); await t.until('law'); await page.click('#live'); await t.rightTwice(); for (let i = 0; i < 3; i++) await page.click('#next');
     await t.until('win'); await page.waitForTimeout(200); await t.snap('b-first-win');
     assert.equal(await page.textContent('#winMain'), 'Now break it');
     await page.click('#winMain'); await t.until('law'); await page.waitForTimeout(1500); await t.snap('b-break');
@@ -97,13 +110,47 @@ const tests = {
     assert.equal(await page.textContent('#winMain'), 'Start over'); await page.click('#winMain'); await t.until('draw');
     assert.equal(await t.heading(), 'Draw how the ball falls'); assert.deepEqual(t.log.errors, []); await t.close();
   },
+  async 'a hidden wrong idea is caught, breaks its worlds, and can be put right'(b, size) {
+    const t = await open(b, size), { page } = t;
+    await t.drawLaw('keep-accel', 2); await t.until('law'); await page.click('#live');
+    assert.equal(await t.answer(false, 'h'), 'weights'); await t.until('law'); await page.waitForTimeout(1500); await t.snap('h-law');
+    assert.equal(await t.heading(), 'Heavy First');
+    await page.click('#live');
+    for (const w of ['feather', 'basketball', 'moon']) { await t.result(w); await page.waitForTimeout(300); await t.snap(`h-${w}`); assert.equal(await page.getAttribute('#outcome', 'data-result'), 'broken', w); await page.click('#next'); }
+    await t.until('change'); await page.waitForTimeout(700); await t.snap('h-change'); assert.match(await t.heading(), /Kept 1 of 4/);
+    await page.click('#changeDraw'); assert.equal(await t.answer(true), 'weights'); await page.click('#probeGo');
+    await t.result('feather'); assert.equal(await page.getAttribute('#outcome', 'data-result'), 'kept');
+    for (let i = 0; i < 3; i++) await page.click('#next');
+    await t.until('win'); await page.waitForTimeout(500); await t.snap('h-win'); assert.equal(await page.locator('.attempts li').count(), 3);
+    assert.deepEqual(t.log.errors, []); await t.close();
+  },
+  async 'the other two questions catch their wrong ideas too'(b, size) {
+    const t = await open(b, size), { page } = t;
+    await t.drawLaw('keep-accel', 2); await t.until('law'); await page.click('#live'); await t.answer(true); await page.click('#probeGo');
+    assert.equal(await t.answer(false), 'string'); await t.until('law'); assert.equal(await t.heading(), 'The Curveball'); await page.waitForTimeout(1500); await t.snap('c-law');
+    await page.click('#misread'); await t.until('probe'); assert.match(await page.textContent('#probeWhy'), /misread/);
+    await page.waitForTimeout(2500); await t.drag(Array.from({ length: 20 }, (_, i) => ({ x: 1 + i / 10, y: 0 }))); await t.until('law'); assert.equal(await t.heading(), 'The Fling'); await page.waitForTimeout(1200); await t.snap('c-fling');
+    await page.click('#live'); await t.result('hammer'); await page.waitForTimeout(300); await t.snap('c-hammer'); assert.equal(await page.getAttribute('#outcome', 'data-result'), 'broken');
+    await page.click('#next'); await t.until('change'); await page.click('#changeDraw'); await t.answer(true); await page.click('#probeGo'); for (let i = 0; i < 3; i++) await page.click('#next');
+    await t.until('win'); await page.click('text=One more question'); assert.equal(await t.answer(false, 'c'), 'runner'); await t.until('law'); assert.equal(await t.heading(), 'Left Behind'); await page.waitForTimeout(1500); await t.snap('c-runner-law');
+    await page.click('#live'); await t.result('jump'); await page.waitForTimeout(300); await t.snap('c-jump'); assert.match(await page.textContent('#outAsk'), /282 m to the west/);
+    assert.deepEqual(t.log.errors, []); await t.close();
+  },
+  async 'universes drop out as they draw'(b, size) {
+    const t = await open(b, size), { page } = t, d = drop('keep-accel', 2);
+    let a = await t.px(d.stroke[0]); await page.mouse.move(a.x, a.y); await page.mouse.down();
+    for (let i = 1; i < 80; i++) { a = await t.px(d.stroke[i]); await page.mouse.move(a.x, a.y); await page.waitForTimeout(12); if (i === 14 || i === 45) await t.snap(`o-${i}`); }
+    await page.mouse.up(); await t.until('flash'); await page.waitForTimeout(700); await t.snap('o-line');
+    for (const f of d.flashes) await t.tap(f); await page.waitForTimeout(900); await t.snap('o-flashes');
+    assert.deepEqual(t.log.errors, []); await t.close();
+  },
   async 'a law they reject is dropped, and nobody corrects them'(b, size) {
     const t = await open(b, size), { page } = t;
     await t.drawLaw('quit-accel', 0); await t.until('law'); await page.click('[data-go="misread"]'); await t.until('flash');
     assert.match(await page.textContent('#flashSay'), /misread/); await t.snap('m-misread');
     await page.click('#find'); await t.until('pair'); await page.click('#panel > [data-step="pair"] [data-go="redraw"]'); await t.until('draw');
     assert.doesNotMatch(await page.textContent('#drawSay'), /What/);
-    await t.drawLaw('keep-accel', 2); await t.until('law'); await page.click('#live'); for (let i = 0; i < 3; i++) await page.click('#next');
+    await t.drawLaw('keep-accel', 2); await t.until('law'); await page.click('#live'); await t.rightTwice(); for (let i = 0; i < 3; i++) await page.click('#next');
     await t.until('win'); assert.equal(await page.locator('.attempts li').count(), 1); assert.deepEqual(t.log.errors, []); await t.close();
   },
   async 'a drawing between two laws asks which ball is yours'(b, size) {

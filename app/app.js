@@ -1,12 +1,15 @@
 /* Newton: screens, input and the clock. Physics lives in engine.js, drawing in scene.js. */
 (function () {
   'use strict';
-  const WL = window.WL, W = window.WLWords, H = WL.GEO.table.height, FALL = WL.GEO.table.fall;
+  const WL = window.WL, Net = window.WLNet, Ask = window.WLAsk, W = window.WLWords, H = WL.GEO.table.height, FALL = WL.GEO.table.fall;
   const $ = (id) => document.getElementById(id);
   const canvas = $('stage'), panel = $('panel'), scene = window.WLScene.create(canvas);
   const calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  const WORLDS = ['basketball', 'car', 'moon'];
+  const BASE = ['basketball', 'car', 'moon'];
+  const NEXT = { basketball: 'basketball', car: 'the car', moon: 'the Moon', jump: 'the jump', feather: 'the feather', hammer: 'the hammer' };
+  const SHOWS = { carry: 'runner', heavy: 'weights', curl: 'string', out: 'string' }; // which question shows each hidden rule
+  const STRENGTH = { carry: 0, heavy: 0.25, curl: 0.8, out: 60 };               // when a hidden rule is switched on by hand
   const OURS = 'keep-accel', EDGE = { x: 0, y: H };
   const SLOW = 4;            // the table drop is shown four times slower than life
   const REST = 0.7;          // pause between loops, in seconds
@@ -21,12 +24,13 @@
   const fresh = () => ({
     step: 'draw', ink: [], inking: false, line: null, shares: [], active: -1, hover: null, sample: null,
     law: null, v: 0, read: null, drawn: false, attempts: [], rejected: new Set(), won: false, breaking: false, guess: null,
+    answers: {}, probe: null, odds: null, oddsAt: -1, worlds: BASE, tour: 3,
     world: 'basketball', results: {}, seen: new Set(), shown: null, dial: null, settled: false,
     since: 0, floodAt: -9, floodFrom: EDGE, check: false,
   });
   let S = fresh(), clock = 0, inset = {}, calm = calmQuery.matches;
   const ours = WL.makeLaw('keep', 'accel');
-  const oursIn = { basketball: WL.basketball(ours), car: WL.car(ours), moon: WL.moon(ours) };
+  const oursIn = Object.fromEntries([...BASE, 'jump', 'feather', 'hammer'].map((w) => [w, WL[w](ours)]));
 
   /* ---------- small helpers ---------- */
   const elapsed = () => clock - S.since;
@@ -47,19 +51,24 @@
     const changed = !law || !S.law || law.id !== S.law.id || !document.documentElement.dataset.universe;
     S.law = law; S.v = v; S.results = {}; S.seen = new Set();
     if (!law) { delete document.documentElement.dataset.universe; return; }
-    for (const w of WORLDS) S.results[w] = WL[w](law);
+    // Three worlds always, plus one for each hidden rule that has come up. The ones that break come first.
+    const asked = law.rule ? [SHOWS[law.rule]] : law.id === OURS ? Object.keys(S.answers) : [], extra = asked.map((q) => Ask.SCENES[q].world);
+    S.worlds = [...extra, ...BASE];
+    for (const w of S.worlds) S.results[w] = WL[w](law);
+    if (law.rule) S.worlds.sort((a, b) => (S.results[a].outcome === 'kept') - (S.results[b].outcome === 'kept'));
+    S.tour = law.rule ? S.worlds.length - kept().length : 3;
     if (changed) { S.floodAt = clock; S.floodFrom = from || EDGE; }
     document.documentElement.dataset.universe = law.id;
   }
-  const kept = () => WORLDS.filter((w) => S.results[w] && S.results[w].outcome === 'kept');
+  const kept = () => S.worlds.filter((w) => S.results[w] && S.results[w].outcome === 'kept');
 
   /* ---------- moving between screens ---------- */
-  const TRAIL = { draw: 'draw', flash: 'flash', pair: 'flash', unknown: 'flash', law: 'law', worlds: 'worlds', change: 'change', win: 'change' };
+  const TRAIL = { draw: 'draw', flash: 'flash', pair: 'flash', unknown: 'flash', law: 'law', probe: 'law', worlds: 'worlds', change: 'change', win: 'change' };
   const LABEL = {
     draw: 'A ball at the edge of a table. Draw its path to the floor. With a keyboard, use the arrow keys to draw and Enter to finish.',
     flash: 'Your line. Tap it where the ball is at flashes 1, 2 and 3. With a keyboard, use the left and right arrows to move a flash and Enter for the next one.',
     pair: 'Two balls, A and B, fall from the table under two different laws.', unknown: 'Your line and flashes.',
-    law: 'The ball falls from the table under your law.', change: 'The ball falls from the table under this law.', win: 'The ball falls from the table in our universe.',
+    law: 'The ball moves under your law.', change: 'The ball falls from the table under this law.', win: 'The ball falls from the table in our universe.',
   };
 
   function go(step, focus = true) {
@@ -78,7 +87,7 @@
   function startDraw(again) {
     const hintFrom = S.law;
     S.ghost = again ? S.line : null;
-    S.rejected = new Set();
+    S.rejected = new Set(); S.probe = null; S.odds = null;
     S.ink = []; S.inking = false; S.line = null; S.shares = []; S.active = -1; S.sample = null; S.read = null;
     const wrong = again && hintFrom && hintFrom.id !== OURS;
     text('drawAsk', again ? 'Draw it again' : 'Draw how the ball falls');
@@ -89,7 +98,7 @@
     setLaw(null);
     go('draw');
   }
-  const hint = (law) => W.HINT[law.sideways] || W.HINT[law.falling] || '';
+  const hint = (law) => W.HINT[law.rule] || W.HINT[law.sideways] || W.HINT[law.falling] || '';
 
   /* ---------- 1. draw ---------- */
   function finishInk() {
@@ -121,13 +130,14 @@
   function startFlash(placed) {
     if (!placed) S.shares = [];
     S.active = -1;
-    const n = WL.lineOnly(S.line).length;
+    const n = Net.lineOnly(S.line).length;
     text('flashSay', `${n > 1 ? `Your line alone fits ${n} different laws, because a line has no time in it. ` : ''}A camera flashes every tenth of a second. The fourth flash catches the ball at the floor.`);
     flashChanged();
     go('flash');
   }
   /** They say the law isn't what they meant: believe them, forget it, and let them fix the timing. */
   function misread() {
+    if (S.law.rule) { S.attempts.pop(); delete S.answers[S.probe.scene]; return startProbe(S.probe.scene, 'Sorry, I misread you. Try that one again.'); }
     S.rejected.add(S.law.id); S.attempts.pop();
     setLaw(null);
     S.active = -1;
@@ -155,7 +165,7 @@
 
   function find() {
     if (S.shares.length < 3) return;
-    const read = WL.infer({ stroke: S.line, flashes: beads() });
+    const read = Net.infer({ stroke: S.line, flashes: beads() });
     const [a, b] = read.top, close = (p) => p && p.pathOff < WL.TUNE.maxPath && p.flashOff < WL.TUNE.maxFlash;
     if (read.status === 'law' && S.rejected.has(a.id) && close(b)) { read.status = 'pair'; read.pair = [a, b]; } // don't insist on a law they turned down
     S.read = read;
@@ -175,27 +185,87 @@
 
   /* ---------- 3. the law ---------- */
   function accept(law, v) {
-    S.drawn = true; S.breaking = false;
+    S.drawn = true; S.breaking = false; S.probe = null;
     setLaw(law, v, S.line[S.line.length - 1]);
-    S.attempts.push({ stroke: S.line, flashes: beads(), lawId: law.id, kept: kept().length, v });
+    S.attempts.push({ stroke: S.line, flashes: beads(), lawId: law.id, kept: kept().length, of: S.worlds.length, v });
     showLaw();
   }
   function showLaw() {
     const l = S.law;
     text('lawName', WL.NAMES[l.id]);
     text('ruleSide', WL.SIDEWAYS[l.sideways].text); text('ruleFall', WL.FALLING[l.falling].text);
+    for (const row of document.querySelectorAll('.rule')) row.hidden = (row.id === 'hiddenRule') !== Boolean(l.rule);
+    if (l.rule) { text('hiddenLabel', WL.HIDDEN[l.rule].label); text('hiddenText', WL.HIDDEN[l.rule].text); }
+    const more = nextQuestion();
+    $('lawSay').hidden = !more && !l.rule;
+    text('lawSay', l.rule ? 'Everything else works the way it does here.' : 'So far, so good. But one falling ball can\u2019t show everything you believe.');
+    text('live', more ? 'Keep going' : 'Live in it');
     text('lawCompany', W.COMPANY[l.id] || '');
     $('lawCompany').hidden = S.breaking || !W.COMPANY[l.id];
-    text('lawNote', S.breaking ? 'One rule switched' : 'You drew');
+    text('lawNote', S.breaking ? 'One rule switched' : l.rule ? 'Your answer means you live in' : 'You drew');
     $('misread').hidden = $('live').hidden = S.breaking; $('guess').hidden = !S.breaking;
     go('law');
   }
 
+  /* ---------- the second look: a right table drop can still hide a wrong idea ---------- */
+  const drawnLaws = () => S.attempts.filter((a) => !a.scene).map((a) => a.lawId);
+  const nextQuestion = (limit) => S.drawn && S.law && S.law.id === OURS && (limit || !S.won) ? Ask.next(drawnLaws(), S.answers, limit) : null;
+
+  function startProbe(scene, why, again) {
+    const ghost = again && S.probe ? S.probe.line : null;
+    S.probe = { scene, ink: [], line: null, y: null, hoverY: null, ghost, run: null, at: clock };
+    S.guess = null;
+    setLaw(null);
+    const w = W.PROBE[scene];
+    text('probeWhy', why); $('probeWhy').hidden = false;
+    text('probeAsk', w.ask); text('probeSay', w.say); text('probeHint', '');
+    $('probeGo').hidden = scene !== 'weights'; $('probeGo').disabled = true; text('probeGo', 'That\u2019s my answer');
+    $('probeAgain').hidden = false;
+    document.body.dataset.world = scene;
+    go('probe');
+    canvas.setAttribute('aria-label', `${w.say} ${scene === 'weights' ? 'With a keyboard, use the up and down arrows to move the small ball and Enter to finish.' : 'With a keyboard, use the arrow keys to draw and Enter to finish.'}`);
+  }
+  function askNext(limit) {
+    const q = nextQuestion(limit);
+    if (!q) return enterWorlds(S.worlds[0]);
+    startProbe(q.scene, limit ? W.WHY.extra : Object.keys(S.answers).length ? W.WHY.second : q.motionSlip && q.scene !== 'weights' ? W.WHY.slip : W.WHY.first);
+  }
+  function answerProbe() {
+    const q = S.probe, read = Ask.read(q.scene, q.scene === 'weights' ? Math.max(0, q.y - Ask.SCENES.weights.small.r) : q.ink);
+    S.inking = false;
+    if (!read.ok) { text('probeHint', W.PROBE_PROBLEM[read.problem]); if (read.problem !== 'floor') q.ink = []; return; }
+    q.line = q.scene === 'weights' ? null : q.ink;
+    S.answers[q.scene] = read.rule; S.drawn = true; S.breaking = false;
+    const law = read.rule ? WL.hide(ours, read.rule, read.amount) : ours, v = lastDraw().v;
+    setLaw(law, v, q.scene === 'weights' ? { x: Ask.SCENES.weights.small.x, y: q.y } : q.ink[q.ink.length - 1]);
+    q.run = Ask.play(q.scene, law);
+    if (read.rule) {
+      S.attempts.push({ scene: q.scene, stroke: q.line, y: q.y, lawId: law.id, kept: kept().length, of: S.worlds.length, v });
+      return showLaw();
+    }
+    if (S.attempts.some((a) => a.scene === q.scene)) S.attempts.push({ scene: q.scene, stroke: q.line, y: q.y, lawId: OURS, kept: kept().length, of: S.worlds.length, v });
+    const [ask, say] = W.PROBE[q.scene].right;
+    $('probeWhy').hidden = true; $('probeAgain').hidden = true; $('probeGo').hidden = false; $('probeGo').disabled = false;
+    text('probeAsk', ask); text('probeSay', say); text('probeHint', '');
+    text('probeGo', q.fixed || !nextQuestion() ? 'Live in it' : 'Next question');
+    S.since = clock;
+    panel.querySelector('#probeAsk').focus({ preventScroll: true });
+  }
+  const lastDraw = () => S.attempts.filter((a) => !a.scene).pop();
+  function probeGo() {
+    if (!S.law) return answerProbe();
+    if (S.probe.fixed || !nextQuestion()) enterWorlds(S.worlds[0]); else askNext();
+  }
+
   /* ---------- 4. worlds ---------- */
   function enterWorlds(first) {
+    const tabs = document.querySelector('.worlds');
+    for (const b of tabs.children) b.hidden = !S.worlds.includes(b.dataset.world);
+    for (const w of S.worlds) tabs.append(tabs.querySelector(`[data-world="${w}"]`));
     for (const b of document.querySelectorAll('.world')) b.dataset.result = 'wait';
     openWorld(first, true);
   }
+  const toSee = () => S.worlds.slice(0, S.tour).filter((w) => !S.seen.has(w));
   function openWorld(world, stepIn) {
     S.world = world; S.dial = null; S.seen.add(world);
     document.body.dataset.world = world;
@@ -204,8 +274,8 @@
       b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
     }
     buildDials(world);
-    const left = WORLDS.filter((w) => !S.seen.has(w));
-    text('next', left.length ? `Next: ${{ basketball: 'basketball', car: 'the car', moon: 'the Moon' }[left[0]]}` : S.drawn && S.law.id === OURS ? 'Finish' : S.law.id === OURS ? (S.won ? 'Finish' : 'Now draw it') : S.won ? 'Switch another rule' : 'Change your law');
+    const left = toSee();
+    text('next', left.length ? `Next: ${NEXT[left[0]]}` : S.drawn && S.law.id === OURS ? 'Finish' : S.law.id === OURS ? (S.won ? 'Finish' : 'Now draw it') : S.won ? 'Switch another rule' : 'Change your law');
     const same = S.law.id === OURS;
     $('showReal').parentElement.hidden = $('key').hidden = same;
     if (stepIn) go('worlds'); else { S.since = clock; measure(); }
@@ -213,7 +283,7 @@
   }
   function startRun(result) {
     S.shown = result; S.since = clock; S.settled = false;
-    canvas.setAttribute('aria-label', { basketball: 'A basketball free throw', car: 'Two cars braking', moon: 'The Moon and Earth' }[S.world]);
+    canvas.setAttribute('aria-label', { basketball: 'A basketball free throw', car: 'Two cars braking', moon: 'The Moon and Earth', jump: 'Someone jumping at the equator', feather: 'A hammer and a feather falling on the Moon', hammer: 'A hammer throw from above' }[S.world]);
     $('outcome').removeAttribute('data-result');
     if (!S.dial) say(W.START[S.world]);
   }
@@ -238,7 +308,7 @@
   function buildDials(world) {
     const box = $('controls');
     box.textContent = '';
-    for (const [key, name, min, max, step, value, show] of DIALS[world]) {
+    for (const [key, name, min, max, step, value, show] of DIALS[world] || []) {
       const label = document.createElement('label'), span = document.createElement('span'), input = document.createElement('input'), out = document.createElement('output');
       label.className = 'dial'; span.textContent = name;
       Object.assign(input, { type: 'range', min, max, step, value }); input.dataset.key = key;
@@ -265,6 +335,9 @@
       const end = Math.max(...result.cars.map((c) => { const p = c.run.find((q) => q.x > 95); return p ? p.t : c.stop !== null ? c.seconds : 7; }));
       return { t: Math.min(e, 12), over: e >= Math.min(end + 0.2, 7) };
     }
+    if (world === 'jump') return { t: Math.min(e / 3, result.seconds), over: e / 3 >= result.seconds };
+    if (world === 'feather') { const end = Math.max(result.heavy.seconds, result.light.seconds); return { t: Math.min(e / 1.5, end), over: e / 1.5 >= end }; }
+    if (world === 'hammer') return { t: Math.min(e * 1.5, result.seconds), over: e * 1.5 >= result.seconds };
     const quick = result.days < 1, t = quick ? (e < 1.6 ? result.days * e / 1.6 : result.days + (e - 1.6) * 3.2) : e * 3.2;
     // After a crash both Moons stop, so the day label is true for both.
     return { t: Math.min(t, result.kind === 'hit' ? result.days : Math.max(real.days, result.days)), over: t >= result.days };
@@ -279,12 +352,23 @@
     showChange(); go('change');
   }
   function showChange() {
-    const n = kept().length, right = S.law.id === OURS;
-    text('changeAsk', right ? 'This one keeps all three' : `Kept ${n} of 3 worlds`);
+    const n = kept().length, right = S.law.id === OURS, rule = S.law.rule;
+    text('changeAsk', right ? 'This one keeps every world' : `Kept ${n} of ${S.worlds.length} worlds`);
     text('changeName', WL.NAMES[S.law.id]);
     text('changeSay', S.won ? 'One switched rule is enough to break it. Pick another and live in it.' : right ? 'You found it by switching rules. Can you draw how a ball falls under it?' : hint(S.law));
-    text('changeDraw', S.won ? 'Back to our universe' : right ? 'Now draw it' : 'Draw a new line');
+    text('changeDraw', S.won ? 'Back to our universe' : right ? 'Now draw it' : rule && S.drawn ? 'Answer it again' : 'Draw a new line');
     text('tally', 'Or switch a rule and watch the drop:');
+    // Hidden rules sit on top of our two; show them once one has come up, or after the win.
+    $('pickSide').parentElement.hidden = $('pickFall').parentElement.hidden = Boolean(rule);
+    $('pickHiddenBox').hidden = !((S.law.id === OURS || rule) && (S.won || rule));
+    if (!$('pickHidden').children.length) for (const id of ['', ...Object.keys(WL.HIDDEN)]) {
+      const label = document.createElement('label'), input = document.createElement('input'), span = document.createElement('span');
+      label.className = 'pick'; Object.assign(input, { type: 'radio', name: 'hidden', value: id });
+      span.textContent = id ? { carry: 'Dropped things lose your motion', heavy: 'Heavy falls faster', curl: 'Circling things keep curving', out: 'Circling things fly outward' }[id] : 'None';
+      input.addEventListener('change', () => pickRule('hidden', id));
+      label.append(input, span); $('pickHidden').append(label);
+    }
+    for (const input of $('pickHidden').querySelectorAll('input')) input.checked = input.value === (rule || '');
     for (const [box, set, key] of [['pickSide', WL.SIDEWAYS, 'sideways'], ['pickFall', WL.FALLING, 'falling']]) {
       if (!$(box).children.length) for (const id of Object.keys(set)) {
         const label = document.createElement('label'), input = document.createElement('input'), span = document.createElement('span');
@@ -296,8 +380,10 @@
     }
   }
   function pickRule(key, id) {
-    const law = WL.makeLaw(key === 'sideways' ? id : S.law.sideways, key === 'falling' ? id : S.law.falling, { hard: S.law.hard });
+    let law = WL.makeLaw(key === 'sideways' ? id : S.law.sideways, key === 'falling' ? id : S.law.falling, { hard: S.law.hard });
+    if (key === 'hidden' && id) law = WL.hide(ours, id, STRENGTH[id]);
     S.drawn = false; S.guess = null;
+    S.probe = law.rule ? { scene: SHOWS[law.rule], ink: [], line: null, y: null, run: Ask.play(SHOWS[law.rule], law) } : null;
     setLaw(law, DEFAULT_V[law.sideways], EDGE);
     S.since = clock;
     showChange();
@@ -310,14 +396,16 @@
     const first = S.attempts.length === 1 && !S.won;
     S.won = true;
     list.hidden = S.attempts.length === 1;
-    text('winMain', first ? 'Now break it' : 'Start over'); text('winOther', first ? 'Start over' : 'Try another law');
+    text('winMain', first ? 'Now break it' : 'Start over');
+    text('winOther', nextQuestion(3) ? 'One more question' : first ? 'Start over' : 'Try another law');
+    text('winSay', `Motion keeps going. Weight keeps adding speed. Both happen at once. That one law runs all ${['', '', '', 'three', 'four', 'five', 'six'][S.worlds.length]} worlds.`);
     S.check = false;
     for (const b of document.querySelectorAll('.answer[data-answer]')) { b.removeAttribute('aria-disabled'); delete b.dataset.right; }
     text('checkSay', '');
     go('win');
     for (const a of S.attempts) {
       const li = document.createElement('li'), c = document.createElement('canvas'), span = document.createElement('span');
-      span.textContent = `${WL.NAMES[a.lawId]}, kept ${a.kept} of 3`;
+      span.textContent = a.lawId === OURS && a.kept === a.of ? WL.NAMES[a.lawId] : `${WL.NAMES[a.lawId]}, kept ${a.kept} of ${a.of}`;
       li.append(c, span); list.append(li);
       window.WLScene.thumb(c, a);
     }
@@ -330,7 +418,7 @@
     showLaw();
   }
   function home() { // back to the universe they drew
-    setLaw(ours, S.attempts[S.attempts.length - 1].v, EDGE); S.drawn = true;
+    setLaw(ours, lastDraw().v, EDGE); S.drawn = true; S.probe = null;
     win();
   }
   const restart = () => { S = Object.assign(fresh(), { since: clock }); startDraw(false); };
@@ -348,6 +436,14 @@
   const world = (e) => scene.toWorld(e.clientX, e.clientY);
   let dragging = false;
 
+  const CLIP = { runner: 1.6, weights: 1.6, string: 2.4 }; // seconds before a question waits for an answer
+  const probeReady = () => calm || clock - S.probe.at >= CLIP[S.probe.scene];
+  const smallAt = (y) => Math.min(Ask.SCENES.weights.height, Math.max(Ask.SCENES.weights.small.r, y));
+  function placeSmall(y) { S.probe.y = smallAt(y); S.probe.hoverY = null; $('probeGo').disabled = false; }
+  function probeInk(p) {
+    const list = S.probe.ink, last = list[list.length - 1];
+    if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 0.012) list.push(p);
+  }
   function ink(p) {
     const last = S.ink[S.ink.length - 1];
     if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 0.004) S.ink.push(p);
@@ -359,6 +455,15 @@
       const last = S.ink[S.ink.length - 1];
       if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 0.15) S.ink = [];
       S.inking = true; ink(p); text('drawHint', '');
+    } else if (S.step === 'probe' && !S.law) {
+      const q = S.probe;
+      if (!probeReady()) q.at = -99; // they already know what to do: skip the clip
+      if (q.scene === 'weights') placeSmall(p.y); else {
+        const last = q.ink[q.ink.length - 1];
+        if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 0.3) q.ink = [];
+        S.inking = true; probeInk(p); text('probeHint', '');
+      }
+      dragging = true;
     } else if (S.step === 'flash') {
       // The first three taps always place a flash, however close together. After that, a tap moves the nearest one.
       const share = WL.nearestShare(S.line, p);
@@ -376,13 +481,20 @@
         ink(world(q));
         if (S.ink[S.ink.length - 1].y <= -0.005) return finishInk(); // reached the floor
       }
+    } else if (S.step === 'probe' && !S.law) {
+      const q = S.probe;
+      if (q.scene === 'weights') { if (dragging) placeSmall(world(e).y); else q.hoverY = e.pointerType === 'mouse' && q.y === null && probeReady() ? smallAt(world(e).y) : null; }
+      else if (S.inking) {
+        const all = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+        for (const c of all.length ? all : [e]) { probeInk(world(c)); if (q.scene === 'runner' && q.ink[q.ink.length - 1].y <= 0) return answerProbe(); }
+      }
     } else if (S.step === 'flash') {
       const share = WL.nearestShare(S.line, world(e));
       if (dragging && S.active >= 0) { moveFlash(S.active, share); if (S.shares.length === 3) S.since = clock; }
       else S.hover = S.shares.length < 3 && e.pointerType === 'mouse' ? WL.along(S.line, share) : null;
     }
   });
-  const lift = () => { if (S.inking) finishInk(); dragging = false; };
+  const lift = () => { if (S.inking) { if (S.step === 'probe') answerProbe(); else finishInk(); } dragging = false; };
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
   canvas.addEventListener('pointerleave', () => { S.hover = null; });
@@ -397,6 +509,17 @@
         if (S.ink[S.ink.length - 1].y <= -0.005) finishInk();
       } else if (e.key === 'Enter' && S.ink.length) finishInk();
       else return;
+    } else if (S.step === 'probe' && !S.law) {
+      const q = S.probe;
+      if (q.scene === 'weights') {
+        if (move && move[1]) { placeSmall((q.y ?? 2.5) + 0.2 * move[1]); text('announce', `Small ball ${q.y.toFixed(1)} meters up.`); }
+        else if (e.key === 'Enter' && q.y !== null) answerProbe(); else return;
+      } else if (move) {
+        if (!q.ink.length) q.ink = [{ ...Ask.SCENES[q.scene].start }];
+        const p = q.ink[q.ink.length - 1];
+        probeInk({ x: p.x + 0.1 * move[0], y: p.y + 0.1 * move[1] });
+        if (q.scene === 'runner' && q.ink[q.ink.length - 1].y <= 0) answerProbe();
+      } else if (e.key === 'Enter' && q.ink.length) answerProbe(); else return;
     } else if (S.step === 'flash') {
       if (move) {
         if (S.active < 0) { if (S.shares.length < 3) addFlash(Math.min(0.95, (S.shares[S.shares.length - 1] || 0) + 0.2)); else S.active = 0; }
@@ -414,6 +537,7 @@
     if (!b) return;
     if (b.dataset.sample) { if (!S.sample) playSample(b.dataset.sample); }
     else if (b.id === 'changeDraw' && S.won) home();
+    else if (b.id === 'changeDraw' && S.law.rule && S.drawn) { startProbe(S.probe.scene, W.WHY.again, true); S.probe.fixed = true; }
     else if (b.dataset.go === 'redraw') startDraw(true);
     else if (b.dataset.go === 'misread') misread();
     else if (b.dataset.guess) { S.guess = b.dataset.guess; enterWorlds('moon'); }
@@ -424,32 +548,69 @@
   $('pairA').onclick = () => accept(S.read.pair[0].law, S.read.pair[0].v);
   $('pairB').onclick = () => accept(S.read.pair[1].law, S.read.pair[1].v);
   $('moveFlashes').onclick = () => { S.active = -1; flashChanged(); go('flash'); };
-  $('live').onclick = $('changeLive').onclick = () => { S.breaking = false; enterWorlds('basketball'); };
+  $('live').onclick = () => { S.breaking = false; if (nextQuestion()) askNext(); else enterWorlds(S.worlds[0]); };
+  $('changeLive').onclick = () => { S.breaking = false; enterWorlds(S.worlds[0]); };
+  $('probeGo').onclick = probeGo;
+  $('probeAgain').onclick = () => { S.probe.at = clock; S.probe.ink = []; };
   $('again').onclick = () => startRun(S.shown);
   $('next').onclick = () => {
     settle();
-    const left = WORLDS.filter((w) => !S.seen.has(w));
+    const left = toSee();
     if (left.length) return openWorld(left[0]);
-    for (const w of WORLDS) document.querySelector(`.world[data-world="${w}"]`).dataset.result = S.results[w].outcome;
+    for (const w of S.worlds) document.querySelector(`.world[data-world="${w}"]`).dataset.result = S.results[w].outcome;
     if (S.law.id === OURS && S.won) home(); else if (S.law.id === OURS && S.drawn) win(); else if (S.law.id === OURS) startDraw(true); else startChange();
   };
   $('home').onclick = (e) => { e.preventDefault(); restart(); };
   const explore = () => { pickRule('sideways', 'fade'); startChange(); };
-  for (const id of ['winMain', 'winOther']) $(id).onclick = () => ({ 'Now break it': breakIt, 'Start over': restart, 'Try another law': explore })[$(id).textContent]();
+  for (const id of ['winMain', 'winOther']) $(id).onclick = () => ({ 'Now break it': breakIt, 'One more question': () => { setLaw(ours, lastDraw().v, EDGE); S.drawn = true; askNext(3); S.probe.fixed = true; }, 'Start over': restart, 'Try another law': explore })[$(id).textContent]();
   document.querySelector('.worlds').addEventListener('keydown', (e) => {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!d) return;
-    openWorld(WORLDS[(WORLDS.indexOf(S.world) + d + 3) % 3]);
+    openWorld(S.worlds[(S.worlds.indexOf(S.world) + d + S.worlds.length) % S.worlds.length]);
     document.querySelector(`.world[data-world="${S.world}"]`).focus();
     e.preventDefault();
   });
 
   /* ---------- what the scene shows ---------- */
+  const TICKS = 10; // guesses a second while they draw
+  /** Which of 400 universes could still be theirs, given the line so far and any flashes. */
+  function ruleOut(s, stroke, given) {
+    if (stroke.length < 4) return;
+    if (!S.odds || clock - S.oddsAt > 1 / TICKS) { S.odds = Net.odds(Net.read(stroke, given)); S.oddsAt = clock; }
+    s.universes = Net.UNIVERSES; s.odds = S.odds;
+    const n = S.odds.reduce((k, v) => k + (v >= 0.03), 0);
+    for (const id of ['drawOdds', 'flashOdds']) text(id, `Every dot is a universe. ${n} of 400 still fit.`);
+  }
+  const loopFor = (t, seconds, slow) => calm ? seconds : Math.min(seconds, (t % (seconds * slow + REST)) / slow);
+
+  /** A question's scene: the clip, their answer, then their law played back. */
+  function probePicture(s, e) {
+    const q = S.probe, C = Ask.SCENES[q.scene];
+    s.world = q.scene; s.ghost = q.ghost; s.enter = 1;
+    s.drawing = q.ink.length ? q.ink : null;
+    if (S.law) {
+      const r = q.run, t = s.t = loopFor(e, r.seconds, 2.5);
+      if (q.scene === 'weights') { s.heavy = WL.at(r.heavy, t); s.light = WL.at(r.light, t); }
+      else { s.run = r.run; s.ball = WL.at(r.run, t); }
+      if (q.scene === 'runner') s.rider = { x: C.speed * t };
+      s.snapped = true;
+      return;
+    }
+    const k = calm ? 1 : Math.min(1, (clock - q.at) / CLIP[q.scene]);
+    if (q.scene === 'runner') { s.rider = { x: -1.5 * (1 - k) }; s.ball = { x: s.rider.x, y: C.height }; }
+    else if (q.scene === 'weights') {
+      const fall = Math.max(0, (k - 0.25) / 0.75);
+      s.heavy = { x: C.big.x, y: C.height * (1 - fall * fall) };
+      s.beads = q.y !== null ? [{ x: C.small.x, y: q.y }] : []; s.hover = q.hoverY !== null && q.y === null ? { x: C.small.x, y: q.hoverY } : null;
+    } else { const a = -4.8 * Math.PI / 2 * (1 - k); s.ball = { x: Math.cos(a), y: Math.sin(a) }; s.snapped = k >= 1; }
+  }
+
   function picture() {
     const e = elapsed(), flood = calm ? 1 : Math.min(1, (clock - S.floodAt) / FLOOD);
     const s = { world: 'table', phase: S.step, inset, lawId: S.law ? S.law.id : null, clock, calm, flood: S.law ? flood : 1, floodFrom: S.floodFrom, enter: Math.min(1, e / 0.5), outcome: null, ball: { ...EDGE }, active: -1, inking: S.inking };
     if (S.step === 'draw') {
       s.ghost = S.ghost; s.drawing = S.ink; s.enter = 1;
+      if (S.ink.length) ruleOut(s, WL.pinStart(S.ink), { done: false }); else { S.odds = null; text('drawOdds', ''); }
       if (S.sample) {
         const k = calm ? 1 : Math.min(1, (clock - S.sample.at) / 0.9), n = Math.max(2, Math.round(k * S.sample.run.length));
         s.drawing = S.sample.run.slice(0, n);
@@ -459,11 +620,14 @@
     } else if (S.step === 'flash' || S.step === 'unknown') {
       s.phase = 'flash'; s.enter = 1;
       s.drawing = S.line; s.beads = beads(); s.active = S.step === 'flash' ? S.active : -1; s.hover = S.hover;
+      if (S.step === 'flash') ruleOut(s, S.line, { flashes: beads() });
       if (S.shares.length === 3 && !dragging) s.ball = WL.along(S.line, shareAt(loop(e)));
     } else if (S.step === 'pair') {
       s.enter = 1; s.t = loop(e);
       s.pair = S.read.pair.map((p, i) => { const run = WL.tableDrop(p.law, p.v); return { name: 'AB'[i], ball: WL.at(run, s.t), path: points(run) }; });
-    } else if (S.step === 'law' || S.step === 'change') {
+    } else if (S.step === 'probe') probePicture(s, e);
+    else if ((S.step === 'law' || S.step === 'change') && S.law.rule) { s.phase = 'law'; probePicture(s, Math.max(0, e - (calm ? 0 : 0.5))); }
+    else if (S.step === 'law' || S.step === 'change') {
       s.phase = 'law'; s.enter = 1; s.t = loop(Math.max(0, e - (calm ? 0 : 0.5)));
       s.run = WL.tableDrop(S.law, S.v); s.drawing = S.drawn ? S.line : null; s.fit = points(s.run);
     } else if (S.step === 'win') {
@@ -477,13 +641,17 @@
       if (over) settle();
       s.world = S.world; s.t = t; s.outcome = over ? r.outcome : null;
       const showReal = $('showReal').checked && (S.law.id !== OURS || S.dial);
-      if (S.world === 'car') {
+      if (S.world === 'feather') {
+        s.heavy = WL.at(r.heavy.run, t); s.light = WL.at(r.light.run, t);
+        if (showReal) { s.realHeavy = WL.at(real.heavy.run, t); s.realLight = WL.at(real.light.run, t); }
+      } else if (S.world === 'car') {
         s.cars = r.cars.map((c) => carAt(c, t)); s.realCars = showReal ? real.cars.map((c) => carAt(c, t)) : null;
       } else {
         s.run = r.run; s.ball = WL.at(r.run, t); s.real = showReal ? real.run : null;
         if (S.world === 'moon') { s.label = t; }
       }
     }
+    if (S.law) s.move = (t, vx, vy) => ({ x: vx * WL.push(S.law, t), y: vy * WL.push(S.law, t) - WL.G * WL.weight(S.law, t) });
     return s;
   }
 

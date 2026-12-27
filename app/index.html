@@ -24,6 +24,7 @@
     <li data-for="worlds">Live in it</li>
     <li data-for="change">Change it</li>
   </ol>
+  <a class="inside" href="inside.html">How it works</a>
 </header>
 
 <canvas id="stage" tabindex="0" role="img" aria-label="A ball at the edge of a table"></canvas>
@@ -34,6 +35,7 @@
     <h1 class="ask" tabindex="-1" id="drawAsk">Draw how the ball falls</h1>
     <p class="say" id="drawSay">It rolls off the table. Draw the path you think it takes to the floor. Then live in a universe where you&rsquo;re right.</p>
     <p class="say" id="drawHint" role="status"></p>
+    <p class="note" id="drawOdds"></p>
     <p class="note" id="sampleNote">Or use one of these ideas:</p>
     <div class="samples" id="samples">
       <button class="chip" type="button" data-sample="cliff">Cartoon cliff</button>
@@ -46,6 +48,7 @@
     <h2 class="ask" tabindex="-1">Where is it at each flash?</h2>
     <p class="say" id="flashSay"></p>
     <p class="say" id="flashCount" role="status"></p>
+    <p class="note" id="flashOdds"></p>
     <div class="actions">
       <button class="primary" type="button" id="find" disabled>Find my law</button>
       <button class="quiet" type="button" data-go="redraw">Draw again</button>
@@ -74,10 +77,12 @@
       <p class="note" id="lawNote">You drew</p>
       <h2 class="law-name" tabindex="-1" id="lawName"></h2>
       <div class="rules">
+        <p class="rule" data-axis="hidden" id="hiddenRule" hidden><span class="rule-label" id="hiddenLabel"></span><span class="rule-text" id="hiddenText"></span></p>
         <p class="rule" data-axis="sideways"><span class="rule-label">Sideways motion</span><span class="rule-text" id="ruleSide"></span></p>
         <p class="rule" data-axis="falling"><span class="rule-label">Weight</span><span class="rule-text" id="ruleFall"></span></p>
       </div>
       <p class="note" id="lawCompany"></p>
+      <p class="say" id="lawSay" hidden></p>
     </div>
     <div class="actions">
       <button class="primary" type="button" id="live">Live in it</button>
@@ -91,11 +96,25 @@
     </div>
   </div>
 
+  <div class="step" data-step="probe" hidden>
+    <p class="note" id="probeWhy"></p>
+    <h2 class="ask" tabindex="-1" id="probeAsk"></h2>
+    <p class="say" id="probeSay"></p>
+    <p class="say" id="probeHint" role="status"></p>
+    <div class="actions">
+      <button class="primary" type="button" id="probeGo" hidden></button>
+      <button class="quiet" type="button" id="probeAgain">Show it again</button>
+    </div>
+  </div>
+
   <div class="step" data-step="worlds" hidden>
     <div class="worlds" role="tablist" aria-label="Worlds">
       <button class="world" role="tab" type="button" data-world="basketball" data-result="wait">Basketball</button>
       <button class="world" role="tab" type="button" data-world="car" data-result="wait">Car</button>
       <button class="world" role="tab" type="button" data-world="moon" data-result="wait">Moon</button>
+      <button class="world" role="tab" type="button" data-world="jump" data-result="wait" hidden>Jump</button>
+      <button class="world" role="tab" type="button" data-world="feather" data-result="wait" hidden>Feather</button>
+      <button class="world" role="tab" type="button" data-world="hammer" data-result="wait" hidden>Hammer</button>
     </div>
     <div class="outcome" id="outcome" role="status">
       <h2 class="ask" tabindex="-1" id="outAsk"></h2>
@@ -122,6 +141,7 @@
     <div class="rulepick" id="rulepick">
       <fieldset><legend>Sideways motion</legend><div id="pickSide"></div></fieldset>
       <fieldset><legend>Weight</legend><div id="pickFall"></div></fieldset>
+      <fieldset id="pickHiddenBox"><legend>Hidden rule</legend><div id="pickHidden"></div></fieldset>
     </div>
   </div>
 
@@ -148,6 +168,9 @@
 <noscript>Newton needs JavaScript to run its universes.</noscript>
 
 <script src="engine.js"></script>
+<script src="weights.js"></script>
+<script src="net.js"></script>
+<script src="ask.js"></script>
 <script src="words.js"></script>
 <script src="scene.js"></script>
 <script src="app.js"></script>

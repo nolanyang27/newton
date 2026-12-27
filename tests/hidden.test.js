@@ -132,12 +132,12 @@ test('an unusable answer asks again instead of guessing', () => {
 
 test('starting odds match the published rates', () => {
   const p = Ask.odds([], {});
-  near(p.runner, 0.5, 0.02); near(p.weights, 0.65, 0.02); near(p.string, 0.5, 0.02);
+  near(p.runner, 0.4, 0.02); near(p.weights, 0.65, 0.02); near(p.string, 0.5, 0.02);
 });
 
 test('what they drew changes which question comes first', () => {
   assert.equal(Ask.next(['keep-accel'], {}).scene, 'weights');
-  assert.equal(Ask.next(['fade-wait', 'keep-accel'], {}).scene, 'runner');
+  assert.equal(Ask.next(['fade-wait', 'keep-accel'], {}).scene, 'string');
   assert.equal(Ask.next(['keep-steady', 'keep-accel'], {}).scene, 'weights');
 });
 
@@ -147,4 +147,15 @@ test('never repeats a question, stops after two or at the first wrong rule', () 
   assert.notEqual(first, second);
   assert.equal(Ask.next(['keep-accel'], { [first]: null, [second]: null }), null);
   assert.equal(Ask.next(['keep-accel'], { [first]: 'heavy' }), null);
+});
+
+test('played back, each answer shows the law it stands for', () => {
+  const a = Ask.play('runner', ours), b = Ask.play('runner', WL.hide(ours, 'carry', 0));
+  near(a.run.at(-1).x, 1.5, 1e-9); near(b.run.at(-1).x, 0, 1e-9); near(a.run.at(-1).y, 0, 1e-9);
+  const c = Ask.play('weights', WL.hide(ours, 'heavy', 0.252));
+  near(WL.at(c.light, 1).y, 2.45, 0.02); near(WL.at(c.heavy, 1).y, 0, 0.03);
+  const d = Ask.play('string', ours), e = Ask.play('string', WL.hide(ours, 'out', 90)), f = Ask.play('string', WL.hide(ours, 'curl', 1));
+  near(d.run.at(-1).x, 1, 1e-9); assert.ok(d.run.at(-1).y > 2);
+  near(e.run.at(-1).y, 0, 1e-9); assert.ok(e.run.at(-1).x > 3);
+  for (const p of f.run) near(Math.hypot(p.x, p.y), 1, 0.01);
 });

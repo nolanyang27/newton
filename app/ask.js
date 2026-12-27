@@ -19,9 +19,9 @@
      from published studies of college students (see CREDITS-product.md). How the ideas go together
      is our assumption: nobody has measured it. */
   const KINDS = [
-    { share: 0.45, carry: 0.25, heavy: 0.65, curl: 0.18, out: 0.09, drew: { right: 0.7, motion: 0.15, weight: 0.15 } }, // mostly right
-    { share: 0.4, carry: 0.75, heavy: 0.6, curl: 0.52, out: 0.2, drew: { right: 0.2, motion: 0.65, weight: 0.15 } },   // motion gets used up
-    { share: 0.15, carry: 0.6, heavy: 0.8, curl: 0.4, out: 0.2, drew: { right: 0.15, motion: 0.25, weight: 0.6 } },    // unsure about weight
+    { share: 0.45, carry: 0.15, heavy: 0.65, curl: 0.15, out: 0.08, drew: { right: 0.7, motion: 0.15, weight: 0.15 } }, // mostly right
+    { share: 0.4, carry: 0.65, heavy: 0.6, curl: 0.56, out: 0.22, drew: { right: 0.2, motion: 0.65, weight: 0.15 } },   // motion gets used up
+    { share: 0.15, carry: 0.45, heavy: 0.8, curl: 0.4, out: 0.15, drew: { right: 0.15, motion: 0.25, weight: 0.6 } },    // unsure about weight
   ];
   const chance = (kind, scene, rule) => {
     const wrong = scene === 'runner' ? { carry: kind.carry } : scene === 'weights' ? { heavy: kind.heavy } : { curl: kind.curl, out: kind.out };
@@ -60,7 +60,7 @@
     const cut = line.findIndex((p) => p.y <= 0.02), end = line[cut < 0 ? line.length - 1 : cut].x - line[0].x, k = end / reach;
     // People can't judge how far, so any clear forward path counts as keeping the motion.
     const right = mean(span(0.6, 2, 15), (v) => bell(k, v, 0.12)), left = mean(span(-0.8, 0.3, 12), (v) => bell(k, v, 0.12));
-    return right > left ? { ok: true, rule: null, p: right / (right + left), end } : { ok: true, rule: 'carry', amount: Math.max(0, Math.min(0.45, k)), p: left / (right + left), end };
+    return right > left ? { ok: true, rule: null, p: right / (right + left), end } : { ok: true, rule: 'carry', amount: k < 0.08 ? 0 : Math.min(0.45, k), p: left / (right + left), end };
   }
 
   /** y: how high the small ball is when the big one lands. */
@@ -106,6 +106,25 @@
     return { ok: true, rule, amount, p: (rule ? fit[rule] : fit.right) / all, chord, turn, length };
   }
 
+  /** What happens in a question's scene under a law, from the moment of letting go. */
+  function play(scene, law) {
+    const h = law.hidden || {}, steps = (n, seconds, f) => Array.from({ length: n + 1 }, (_, i) => { const t = seconds * i / n; return { t, ...f(t) }; });
+    if (scene === 'runner') {
+      const { speed, height, seconds } = SCENES.runner, keep = h.carry ?? 1;
+      return { seconds, run: steps(40, seconds, (t) => ({ x: keep * speed * t, y: height - WL.G * t * t / 2 })) };
+    }
+    if (scene === 'weights') {
+      const { height, big, small } = SCENES.weights, slow = MASS_RATIO ** -(h.heavy || 0), last = Math.min(3, 1 / Math.sqrt(slow));
+      const fall = (x, k) => steps(240, last, (t) => ({ x, y: Math.max(0, height * (1 - k * t * t)) }));
+      return { seconds: last, heavy: fall(big.x, 1), light: fall(small.x, slow) };
+    }
+    const bend = h.curl || 0, turn = -(h.out || 0) * Math.PI / 180, seconds = 0.8, speed = Math.PI; // one lap takes 2 seconds
+    return { seconds, run: steps(80, seconds, (t) => {
+      const s = speed * t, on = bend ? Math.sin(bend * s) / bend : s, side = bend ? (1 - Math.cos(bend * s)) / bend : 0;
+      return { x: 1 - side * Math.cos(turn) - on * Math.sin(turn), y: on * Math.cos(turn) - side * Math.sin(turn) };
+    }) };
+  }
+
   const read = (scene, answer) => ({ runner: readRunner, weights: readWeights, string: readString })[scene](answer);
-  return { SCENES, MASS_RATIO, KINDS, chance, odds, next, read };
+  return { SCENES, MASS_RATIO, KINDS, chance, odds, next, read, play };
 });

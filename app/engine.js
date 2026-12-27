@@ -443,19 +443,25 @@
     return rank(line, null).filter((r) => r.p > 0.05 && r.best.pathOff < TUNE.maxPath).map((r) => r.id);
   }
 
-  /** status: 'law' (sure), 'pair' (two laws too close to call), 'unknown' (no law fits). */
-  function infer({ stroke, flashes }) {
+  /** Reasons to refuse a drawing before asking which law it is: bad input, climbing, or turning back. */
+  function turns(stroke, flashes) {
     const line = usable(stroke);
-    if (!line || !flashes || flashes.length !== 3 || !flashes.every(good)) return { status: 'unknown', reason: 'input', top: [] };
-    const top = rank(line, flashes).slice(0, 3).map((r) => ({ id: r.id, p: r.p, law: r.best.law, v: r.best.v, pathOff: r.best.pathOff, flashOff: r.best.flashOff }));
-    const [a, b] = top;
+    if (!line || !flashes || flashes.length !== 3 || !flashes.every(good)) return 'input';
     let left = 0, up = 0, maxX = 0, minY = GEO.table.height; // how far the line ever turns back
     for (const p of resample(line, 80)) {
       maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y);
       left = Math.max(left, maxX - p.x); up = Math.max(up, p.y - minY);
     }
-    if (up > TUNE.turnUp) return { status: 'unknown', reason: 'up', top };
-    if (left > TUNE.turnBack) return { status: 'unknown', reason: 'back', top };
+    return up > TUNE.turnUp ? 'up' : left > TUNE.turnBack ? 'back' : null;
+  }
+
+  /** status: 'law' (sure), 'pair' (two laws too close to call), 'unknown' (no law fits). */
+  function infer({ stroke, flashes }) {
+    const bad = turns(stroke, flashes);
+    if (bad === 'input') return { status: 'unknown', reason: 'input', top: [] };
+    const top = rank(usable(stroke), flashes).slice(0, 3).map((r) => ({ id: r.id, p: r.p, law: r.best.law, v: r.best.v, pathOff: r.best.pathOff, flashOff: r.best.flashOff }));
+    const [a, b] = top;
+    if (bad) return { status: 'unknown', reason: bad, top };
     if (a.pathOff > TUNE.maxPath || a.flashOff > TUNE.maxFlash) return { status: 'unknown', reason: 'nofit', top };
     if (a.p >= TUNE.sure) return { status: 'law', law: a.law, v: a.v, p: a.p, top };
     if (a.p + b.p >= TUNE.pair) return { status: 'pair', pair: [a, b], top };
@@ -465,6 +471,6 @@
   return {
     G, MPH, GEO, MASS, SIDEWAYS, FALLING, HIDDEN, NAMES, LAWS, TUNE,
     makeLaw, hide, push, pushRate, weight, tableDrop, at, basketball, car, moon, jump, feather, hammer,
-    along, nearestShare, resample, checkStroke, pinStart, cleanStroke, lineOnly, infer, rank,
+    along, nearestShare, resample, checkStroke, pinStart, cleanStroke, lineOnly, turns, infer, rank,
   };
 });

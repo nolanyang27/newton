@@ -66,5 +66,50 @@
       details: { fade: [o[13], spread(o[14])], grow: [o[15], spread(o[16])], wait: [o[17] / 5, spread(o[18]) / 5], hard: yes(o[19]), even: yes(o[20]) },
     };
   }
-  return { SIZE, POINTS, features, read, get count() { return (NET || load()).count; } };
+  /* ---------- Universes still possible ----------
+     400 of them on a 20 by 20 grid: sideways rules across, weight rules up, details varying inside each. */
+  const ACROSS = ['quit', 'fade', 'keep', 'grow'], UP = ['accel', 'wait', 'steady'];
+  const UNIVERSES = Array.from({ length: 400 }, (_, i) => {
+    const side = (i % 20 + 0.5) / 20, fall = (Math.floor(i / 20) + 0.5) / 20, a = side * 4, b = fall * 3;
+    const s = ACROSS[Math.floor(a)], f = UP[Math.floor(b)], u = a % 1, v = b % 1;
+    return { side, fall, lawId: `${s}-${f}`, tau: s === 'fade' ? 0.05 * 5 ** u : s === 'grow' ? 0.02 * 6 ** u : null, wait: f === 'wait' ? 0.1 + 0.18 * v : null };
+  });
+  const LAW_OF = UNIVERSES.map((u) => WL.LAWS.indexOf(u.lawId));
+
+  /** How likely each universe is, next to the likeliest one (1). */
+  function odds(r) {
+    const out = new Float32Array(400), d = r.details, off = (v, [mid, sd]) => Math.exp(-0.5 * ((v - mid) / Math.max(sd, 0.02)) ** 2);
+    let top = 0;
+    UNIVERSES.forEach((u, i) => {
+      let p = r.p[LAW_OF[i]];
+      if (u.tau) p *= off(Math.log(u.tau), d[u.lawId.startsWith('fade') ? 'fade' : 'grow']);
+      if (u.wait) p *= off(u.wait, d.wait);
+      out[i] = p; top = Math.max(top, p);
+    });
+    if (top > 0) for (let i = 0; i < 400; i++) out[i] /= top;
+    return out;
+  }
+
+  /* ---------- From chances to an answer ---------- */
+  const SURE = 0.7, PAIR = 0.75, NONE = 0.5;
+
+  /** Laws that could have drawn this line, before any timing is known. */
+  function lineOnly(stroke) { const r = read(stroke); return WL.LAWS.filter((_, i) => r.p[i] > 0.05); }
+
+  /** status: 'law' (sure), 'pair' (two laws too close to call), 'unknown' (no law fits).
+      The network says which law. The law's details come from the closest shape of that law. */
+  function infer(drawing) {
+    const { stroke, flashes } = drawing, bad = WL.turns(stroke, flashes);
+    if (bad === 'input') return { status: 'unknown', reason: 'input', top: [] };
+    const r = read(stroke, { flashes }), fit = Object.fromEntries(WL.rank(stroke, flashes).map((x) => [x.id, x.best])), left = 1 - r.none || 1e-9;
+    const top = WL.LAWS.map((id, i) => ({ id, p: r.p[i] / left, law: fit[id].law, v: fit[id].v, pathOff: fit[id].pathOff, flashOff: fit[id].flashOff })).sort((a, b) => b.p - a.p).slice(0, 3);
+    const [a, b] = top, close = a.pathOff <= WL.TUNE.maxPath && a.flashOff <= WL.TUNE.maxFlash;
+    if (bad) return { status: 'unknown', reason: bad, top, none: r.none };
+    if (r.none > NONE || !close) return { status: 'unknown', reason: 'nofit', top, none: r.none };
+    if (a.p >= SURE) return { status: 'law', law: a.law, v: a.v, p: a.p, top, none: r.none };
+    if (a.p + b.p >= PAIR) return { status: 'pair', pair: [a, b], top, none: r.none };
+    return { status: 'unknown', reason: 'many', top, none: r.none };
+  }
+
+  return { SIZE, POINTS, UNIVERSES, features, read, odds, lineOnly, infer, get count() { return (NET || load()).count; } };
 });
