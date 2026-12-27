@@ -6,6 +6,8 @@ Draw how you think a ball falls off a table. Tap where it is at three camera fla
 ## Run it
 Open `app/index.html` in any modern browser. There is nothing to install and nothing leaves your device.
 
+To host it, upload the `app` folder anywhere that serves plain files. Then change `preview.jpg` in the `og:image` line of index.html to its full address, so shared links show the picture.
+
 ## How it reads a drawing
 1. **Two questions.** A line shows where the ball goes, not when. The three flashes add the time.
 2. **Twelve laws.** Each law answers two questions. What happens to motion: it keeps going, runs out, ends at once, or keeps building. What weight does: adds speed, sets one speed, or waits.
