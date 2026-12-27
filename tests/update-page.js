@@ -15,9 +15,9 @@ const N = {
 };
 const has = (f) => fs.existsSync(at('results', f));
 if (has('curves-unfamiliar.json')) {
-  const c = read('curves-unfamiliar.json'), q = read('second.json'), NAME = { reader: 'reader', straight: 'read straight off', least: 'least squares', v2: 'version 2' };
+  const c = read('curves-unfamiliar.json'), clean = read('curves-unfamiliar-unused.json'), q = read('second.json'), NAME = { reader: 'reader', straight: 'read straight off', least: 'least squares', v2: 'version 2' };
   for (const [k, name] of Object.entries(NAME)) for (const part of ['side', 'fall', 'both']) N[`curve.${k}.${part}`] = c[name][part].toFixed(1);
-  Object.assign(N, { 'fool.v2': c['version 2'].wrongOurs, 'fool.n': c.reader.clearly.toLocaleString('en-US'), 'fool.reader': c.reader.wrongOurs, 'curve.n': '3,000', 'curve.band': `${Math.round((c.reader.bandSide + c.reader.bandFall) / 2)}%`, 'second.n': q.n.toLocaleString('en-US'), 'second.before': q.after.none.toFixed(1), 'second.after': q.after['twice as fast'].toFixed(1) });
+  Object.assign(N, { 'fool.v2': clean['version 2'].wrongOurs, 'fool.n': clean.reader.clearly.toLocaleString('en-US'), 'fool.reader': clean.reader.wrongOurs, 'curve.n': '3,000', 'curve.band': `${Math.round((c.reader.bandSide + c.reader.bandFall) / 2)}%`, 'second.n': q.n.toLocaleString('en-US'), 'second.before': q.after.none.toFixed(1), 'second.after': q.after['twice as fast'].toFixed(1) });
 }
 for (const t of Object.keys(first)) for (const k of Object.keys(KEYS)) N[`${t}.${k}`] = `${first[t][k].toFixed(1)}%`;
 const page = at('../app/inside.html');

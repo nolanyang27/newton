@@ -205,7 +205,7 @@
     S.drawn = true; S.breaking = false; S.probe = null;
     setLaw(law, v, S.line[S.line.length - 1]);
     S.look = S.read.look; S.pool = read && read.pool; S.exact = !read || read.exact; S.picked = Boolean(read && read.picked);
-    S.attempts.push({ borrowed: S.borrowed, stroke: S.line, flashes: beads(), law, lawId: law.id, kept: kept().length, of: S.worlds.length, v });
+    S.attempts.push({ borrowed: S.borrowed, stroke: S.line, flashes: beads(), law, lawId: law.id, picked: S.picked, kept: kept().length, of: S.worlds.length, v });
     showLaw();
   }
   function showLaw() {
@@ -219,7 +219,7 @@
     $('lawSay').hidden = !more && !l.rule;
     text('lawSay', l.rule ? 'Everything else works the way it does here.' : 'So far, so good. But one falling ball can\u2019t show everything you believe.');
     text('live', more ? 'Keep going' : 'Live in it');
-    text('lawNote', S.breaking ? 'One rule switched' : l.rule ? 'Your answer means you live in' : !S.drawn ? 'You switched to' : !S.exact ? 'Closest of my 12 laws' : l.id === OURS && !S.picked ? 'Your line fits' : 'You drew');
+    text('lawNote', S.breaking ? 'One rule switched' : l.rule ? 'Your answer means you live in' : !S.drawn ? 'You switched to' : S.picked ? 'You chose' : !S.exact ? 'Closest of my 12 laws' : l.id === OURS ? 'Your line fits' : 'You drew');
     $('testMore').hidden = !S.drawn || Boolean(l.rule) || l.id === OURS || Boolean(S.more) || !S.look;
     $('misread').hidden = $('live').hidden = S.breaking; $('guess').hidden = !S.breaking;
     go('law');
@@ -556,7 +556,7 @@
   }
   function showEnd() {
     const line = ownLines(), first = line[0], last = line[line.length - 1], one = first === last;
-    text('endAsk', one ? 'You had it from the start' : 'You changed your universe');
+    text('endAsk', one ? (last.picked ? 'You picked our universe' : 'You had it from the start') : 'You changed your universe');
     const calls = Object.values(S.called), right = calls.filter(Boolean).length;
     text('endSay', `${calls.length ? `You called ${right} of ${calls.length} ${calls.length === 1 ? 'world' : 'worlds'} right before you saw ${calls.length === 1 ? 'it' : 'them'}. ` : ''}${W.MORE.end[S.tested] || ''}`);
     text('endCode', classCode()); document.querySelector('.compare').open = false; $('why').value = '';

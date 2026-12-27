@@ -256,6 +256,17 @@ const tests = {
     await page.click('#live'); if (await t.step() === 'worlds') { await t.result('basketball'); assert.match(await page.textContent('#key'), /Thin lines also fit/); await t.snap('n-ball'); }
     assert.deepEqual(t.log.errors, []); await t.close();
   },
+  async 'a ball they chose is never called one they drew'(b, size) {
+    const t = await open(b, size), { page } = t; // half the sideways speed is gone at the floor, and they say it kept going
+    const run = Array.from({ length: 81 }, (_, i) => { const s = i / 80; return { t: 0.4 * s, x: 0.9 * (s - 0.25 * s * s) / 0.75, y: 0.784 * (1 - s * s) }; });
+    await t.pen(run); await t.until('flash'); for (const k of [0.1, 0.2, 0.3]) await t.tap(WL.at(run, k)); await page.click('#find'); await t.until('pair');
+    await page.click(/Keeps going/.test(await page.textContent('#pairA')) ? '#pairA' : '#pairB'); await t.until('law');
+    assert.equal(await t.heading(), 'Our Universe'); assert.equal(await page.textContent('#lawNote'), 'You chose');
+    await page.click('#live'); await t.rightTwice(); for (let i = 0; i < 3; i++) await t.next();
+    await t.until('win'); await page.click('[data-answer="b"]'); await page.click('#winMain'); await t.until('more');
+    await t.pen(WL.tableDrop(WL.makeLaw('keep', 'accel'), 2, 80, { height: 1.568 })); await page.click('#moreGo'); await t.until('end'); await page.waitForTimeout(400); await t.snap('c-end');
+    assert.equal(await t.heading(), 'You picked our universe'); assert.deepEqual(t.log.errors, []); await t.close();
+  },
   async 'Newton guesses the next line, then the learner draws it'(b, size) {
     const t = await open(b, size), { page } = t, law = WL.makeLaw('fade', 'accel', { tau: 0.15 }), v = 1.8;
     await t.drawLaw('fade-accel', v, { tau: 0.15 }); await t.until('law'); await page.click('#testMore'); await t.until('more'); await page.waitForTimeout(400); await t.snap('g-ask');

@@ -1,12 +1,13 @@
-/* node tests/curves.js <dev|final> <named|unfamiliar> [how many]
+/* node tests/curves.js <dev|final> <named|unfamiliar> [how many] [unused]
+   unused: only the 3,000 pen strokes that the practice drawings (dev) never touched.
    dev uses six other unfamiliar motions, so nothing is tuned on the ones in the final test.
    Recovering the two curves behind a drawing: the reader, version 2, and two simpler rivals. The plan is in tests/plan/version-3.md. */
 const fs = require('fs'), path = require('path');
 const WL = require('../app/engine.js'), Reader = require('../app/reader.js'), Net = require('../app/net.js');
 const D = require('../train/drawings.js'), L = require('../train/laws.js'), U = require('./unfamiliar.js'), Rivals = require('./rivals.js');
-const [which = 'dev', kind = 'unfamiliar', count] = process.argv.slice(2), n = +(count || (which === 'final' ? 3000 : 600));
+const [which = 'dev', kind = 'unfamiliar', count, strokes] = process.argv.slice(2), n = +(count || (which === 'final' ? 3000 : 600));
 const r = D.rng({ dev: 640, final: 31415926 }[which] + (kind === 'named' ? 10 : 11));
-const pen = D.loadPen(path.join(__dirname, 'data', 'pen-wobble.i16'), ...(which === 'final' ? [0, 6000] : [0, 3000]));
+const pen = D.loadPen(path.join(__dirname, 'data', 'pen-wobble.i16'), ...(strokes === 'unused' ? [3000, 6000] : which === 'final' ? [0, 6000] : [0, 3000]));
 const hand = () => ({ pen: Math.exp(r.in(0, Math.log(3))), wave: r.in(0, 0.01), jitter: 0.004, start: 0.02, bend: 0.06, round: r.in(0, 0.05), timing: 0.012 });
 const set = Array.from({ length: n }, (_, i) => {
   let run, family;
@@ -36,4 +37,4 @@ for (const [name, f] of Object.entries(methods)) {
   const o = out[name];
   console.log(`${name.padEnd(18)} error sideways ${o.side}, falling ${o.fall}, both ${o.both} points | in 80% band ${o.bandSide}, ${o.bandFall}% | called ours when clearly not ${wrongOurs}/${clearly} | ${o.ms} ms\n   ${Object.entries(o.by).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 }
-if (which === 'final') fs.writeFileSync(path.join(__dirname, 'results', `curves-${kind}.json`), JSON.stringify(out));
+if (which === 'final') fs.writeFileSync(path.join(__dirname, 'results', `curves-${kind}${strokes ? `-${strokes}` : ''}.json`), JSON.stringify(out));

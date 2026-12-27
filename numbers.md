@@ -37,6 +37,17 @@ Fair side by side: "96.6% against 86.9% and 68.3%". All three are forced to give
 
 **Known weak spot:** a curve 1 m wide with evenly spaced flashes looks almost like our universe. Version 2 took it as ours 81 times in 100. On a new practice check of 300 such drawings, version 2 did so 202 times and version 3 never did: it asked "Which ball is yours?" 247 times. This check was made after the final test and is not part of it.
 
+**Another weak spot:** a ball that loses only some of its sideways speed often passes as ours. Counted after the final test on 300 simulated drawings each, unused pen strokes, called our universe outright:
+
+| Sideways speed left at the floor | Version 2 | Version 3 | Version 3 asks which of two |
+|---|---|---|---|
+| All of it (ours) | 268 | 194 | 100 |
+| 75% | 272 | 167 | 123 |
+| 50% | 235 | 64 | 209 |
+| 25% | 81 | 9 | 165 |
+
+We have not adjusted anything for this, because the final test is already open.
+
 ## Version 3: ideas between the named laws
 Version 2 picks one of 12 laws. The reader recovers the motion itself. The tests and pass marks were written before it was trained (tests/plan/version-3.md) and opened once, at git tag `reader-frozen`. While building we compared readers only on six other motions (`dev` in tests/curves.js).
 
@@ -68,7 +79,7 @@ It does not win everywhere: on a fall in two stages it is no better than a smoot
 
 **All four pass marks were met.** The fourth: first choice on named laws no more than 1 point below version 2. The biggest drop was 0.2 points.
 
-**Something we noticed afterwards.** 3,000 of the 6,000 pen strokes in this test had also been used on practice drawings while we set the reader's cut-offs (never in training). So we scored the same test again with only the 3,000 unused strokes. The reader's error was 24% lower than the best rival's, its band held 79.0% (unfamiliar) and 85.6% (named), and it called 111 of 2,780 ours by mistake, against 549. Same verdict.
+**Something we noticed afterwards.** 3,000 of the 6,000 pen strokes in this test had also been used on practice drawings while we set the reader's cut-offs (never in training). So we scored the same test again with only the 3,000 unused strokes. The reader's error was 24% lower than the best rival's, its band held 79.0% (unfamiliar) and 85.6% (named), and it called 111 of 2,780 ours by mistake, against 549. Same verdict. Quote 111 against 549. Repeat it: `node tests/curves.js final unfamiliar 3000 unused`.
 
 ### Naming laws, on new drawings
 `node tests/names.js final pen` (also normal, shaky, ours, nothing). v2 is version 2, v3 is version 3.
@@ -142,7 +153,7 @@ Answers read as meant, 1,000 simulated for each of 7 kinds of answer: 99.2% to 1
 | Number | Value |
 |---|---|
 | Automated checks on the engine, networks, questions and class codes | 80, all pass |
-| Automated walks through the page in a real browser (Chromium) | 54, all pass: 23 scenarios, each on a laptop and a phone size, two of them on six sizes |
+| Automated walks through the page in a real browser (Chromium) | 56, all pass: 24 scenarios, each on a laptop and a phone size, two of them on six sizes |
 | Time to read one drawing, both networks | about 6 ms on our test computer (not a phone) |
 | Size of the whole app page | 1.6 MB, about 710 KB compressed. The second network and the 3D (about 470 KB compressed) load after the page is ready to draw on |
 | Network requests after load | 0 |

@@ -23,14 +23,14 @@ Everything runs in your browser. Your drawing never leaves your device.
 `app/inside.html` shows both networks reading live. `app/class.html` is for teachers: paste the class's codes and get a map of what everyone believes, the world to run first, and who to pair up. It has a made-up class to try. No accounts, no names, no server.
 
 ## Results
-All drawings here are simulated, with wobble from real pen strokes. No people have been tested yet. We wrote down the tests and pass marks before training the reader ([the plan](tests/plan/version-3.md)), and opened each final test once.
+All drawings here are simulated, with wobble from real pen strokes. No people have been tested yet. We wrote down the tests and pass marks before training the reader ([the plan](tests/plan/version-3.md)), and opened each final test once. Half of the reader's test strokes had also been used on practice drawings, so we scored it again on the other half: the verdict was the same, and the "ours" row below is from that cleaner run.
 
 | Question | Newton | Compared with |
 |---|---|---|
 | Naming one of 12 laws, first choice right | 96.6% | 86.9% our older method, 68.3% closest picture |
 | Recovering six kinds of motion it never trained on, average miss | 3.3 points | 4.4 smooth curve, 4.8 least squares, 4.9 nearest of 12 laws |
 | How often its 80% band held the truth on those motions | 79% | 75% to 90% was the target |
-| Calling a clearly different universe "ours" | 81 of 2,780 | 530 with the first network alone |
+| Calling a clearly different universe "ours" | 111 of 2,780 | 549 with the first network alone |
 | Guessing lines it hasn't seen, after one line and after two | 8.7 cm, 2.6 cm | |
 | Finding a hidden wrong idea with two questions | 94.7% | 86.0% random questions, 94.7% best fixed order |
 
@@ -46,7 +46,7 @@ node tests/second.js final         # does a second line help, and does choosing 
 node tests/questions.js final      # does choosing the next question help?
 node tests/browser.js              # drives the page; needs: npm i -g playwright
 ```
-To train it again, see the first lines of the files in `train/`: `strokes.py`, then `make.js`, `train.py` and `export.py` for the reader, and the same three in `train/names/` for the network that names laws. Training takes about 20 minutes on a 4-core CPU, with Python, NumPy and JAX. No graphics card needed.
+To train it again, see the first lines of the files in `train/`: `strokes.py`, then `make.js`, `train.py` and `export.py` for the reader, and the same three in `train/names/` for the network that names laws. Training takes about 35 minutes for both on a 4-core CPU, with Python, NumPy and JAX. No graphics card needed.
 
 | Folder | What's in it |
 |---|---|
