@@ -134,7 +134,7 @@ window.WLPathWords = {
       back: () => 'You came down on the side you started from. Aim across the gap.',
       floats: () => 'You got across, but you\u2019re never coming down.', gone: () => 'You\u2019re never coming down. Aim across the gap.',
     },
-    fan: 'Newton is trying 60 kinds of gravity on your line.', hints: { low: 'Try landing farther away.', high: 'Try landing closer to the table.', none: 'Try a path that never comes down.', up: 'Try a path that goes up.', sideways: 'Try a path that curves back under the table.', air: 'Try a path that runs out of speed and drops.', late: 'Try going straight out first, then falling.' },
+    hints: { low: 'Try landing farther away.', high: 'Try landing closer to the table.', none: 'Try a path that never comes down.', up: 'Try a path that goes up.', sideways: 'Try a path that curves back under the table.', air: 'Try a path that runs out of speed and drops.', late: 'Try going straight out first, then falling.' },
     all: 'You\u2019ve found them all. Draw any path you like.',
   },
   next: 'Next', check: 'Check', oneMore: 'Try another one', retry: 'Try again', mine: 'Yours', real: 'Real ball',

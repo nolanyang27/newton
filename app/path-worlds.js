@@ -267,12 +267,12 @@ window.WLWorlds = function (app) {
     const on = new Set(s.fits); U.PATHS.forEach((p, i) => { s.seen[i] += ((on.has(i) ? 1 : 0) - s.seen[i]) * 0.16; if (s.seen[i] < 0.02) return; ctx.globalAlpha = fade * s.seen[i] * (s.line.length < 2 ? 0.16 : 0.42); stroke(p.path.map(up2), INK, 2); }); ctx.globalAlpha = 1;
   }
   paint.free = (s, t) => {
-    if (s.line.length > 1) fan(s); P.table(H); if (s.line.length < 2) { stroke(U.table(U.EARTH).map(up2), WHITE, 4, [2, 9]); label(T.earth, X(U.ROLL * 0.4), P.size().floor + 20, 'center', 17); }
+    if (s.line.length > 1) inside(() => fan(s)); P.table(H); { stroke(U.table(U.EARTH).map(up2), WHITE, 4, [2, 9]); label(T.earth, X(U.ROLL * 0.4), P.size().floor + 20, 'center', 17); }
     stroke(s.line.map(up2), RED, 6); const p = up2(s.line[s.line.length - 1]); if (!S.grab) pulse(p, ballR(), t); if (s.line.length < 2) label('?', p[0] + ballR() + 34, p[1] - 6, 'center', 34); disc(p[0], p[1], ballR(), RED);
   };
   /** From Earth's gravity to theirs, until the path lies on their line. */
   paint.solving = (s, t) => {
-    const k = P.ease(t / s.seconds), mix = (key) => U.EARTH[key] + k * (s.u[key] - U.EARTH[key]), path = U.table({ gx: mix('gx'), gy: mix('gy'), air: mix('air'), wait: mix('wait') }, EDGE); fan(s, 1 - k); P.table(H);
+    const k = P.ease(t / s.seconds), mix = (key) => U.EARTH[key] + k * (s.u[key] - U.EARTH[key]), path = U.table({ gx: mix('gx'), gy: mix('gy'), air: mix('air'), wait: mix('wait') }, EDGE); inside(() => fan(s, 1 - k)); P.table(H);
     ctx.globalAlpha = 0.4; stroke(s.line.map(up2), RED, 8); ctx.globalAlpha = 1; stroke(path.map(up2), INK, 3, [7, 6]); const p = up2(path[path.length - 1]); disc(p[0], p[1], ballR(), RED);
     if (t > s.seconds + 0.45 && s.done) { const then = s.done; s.done = null; then(); }
   };

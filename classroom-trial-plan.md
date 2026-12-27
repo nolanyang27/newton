@@ -35,7 +35,7 @@ Phase 1 needs a set number of wrong ideas because agreement proves little if mos
 - **Groups.** Within each class, a random list puts half the students in each group. Groups sit apart, and pairs stay within a group, so nobody compares lines with someone who had the other lesson.
   - *App:* they use Newton, the app.
   - *Predict, then watch:* the same drawing, then a correct simulation of the same scenes for the same time.
-- **Test.** Six short questions about situations neither group saw, each with an explanation. None of them uses a scene from the app, so the table, the free throw, the braking cars, the Moon and orbits, the runner, the skateboard, the string and the two iron balls are all ruled out. Given before, right after, and four weeks later.
+- **Test.** Six short questions about situations neither group saw, each with an explanation. None of them uses a scene from the app, so the table, the free throw, the braking cars, the Moon and orbits, the runner, the jump over a gap, the skateboard, the string and the two iron balls are all ruled out. Given before, right after, and four weeks later.
 - **Scoring.** Two people score explanations without knowing the group.
 - **Main result, chosen now.** The share of students who explain at least four of six correctly after four weeks.
 - **Size.** The comparison lesson is strong, so a 15-point gain would be worth having. Detecting a rise from 40% to 55% with 80% power at the 5% level takes 173 students per group. Allowing for one in five missing the last test makes 217 per group, 434 in all.
