@@ -15,10 +15,11 @@ function loadPen(file, from = 0, to = Infinity) {
   return all.subarray(from * PEN, Math.min(all.length, to * PEN));
 }
 /** Rows of 64 points: squiggles, zigzags and circles, start at 0, largest side 1. */
-function loadDoodles(file) {
+function loadDoodles(file, from = 0, to = Infinity) {
   const b = fs.readFileSync(file);
-  return file.endsWith('.i16') ? Float32Array.from(new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), (v) => v / 30000)
+  const all = file.endsWith('.i16') ? Float32Array.from(new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), (v) => v / 30000)
     : new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  return all.subarray(from * 2 * PEN, Math.min(all.length, to * 2 * PEN));
 }
 
 /** A law with random details. A little wider than the test sets, so the edges are learned too. */

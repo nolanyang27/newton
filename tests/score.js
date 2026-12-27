@@ -1,7 +1,8 @@
 /* node tests/score.js <dev|final> <pen|normal|shaky|doodles> [perLaw]
    Three ways to read the same simulated drawings: the network, the hand-built method it replaced, and a
    simple closest-picture method. dev is for tuning. final is the held-out set: opened once, on frozen code.
-   The pen strokes behind "pen" and "doodles" come from people whose strokes were never used in training. */
+   The pen strokes behind "pen" and "doodles" come from people whose strokes were never used in training,
+   and dev and final use different halves of them. */
 const path = require('path');
 const WL = require('../app/engine.js'), Net = require('../app/net.js');
 const D = require('../train/drawings.js');
@@ -14,14 +15,14 @@ const data = (f) => path.join(__dirname, 'data', f);
 
 /** Steady everyday drawing, with a real person's wobble bent around the path at 1 to 3 times its size. */
 function penSet() {
-  const r = D.rng(seed), pen = D.loadPen(data('pen-wobble.i16')), out = [];
+  const r = D.rng(seed), pen = D.loadPen(data('pen-wobble.i16'), ...(which === 'final' ? [3000, 6000] : [0, 3000])), out = [];
   for (const id of WL.LAWS) for (let i = 0; i < per; i++)
     out.push(D.draw(D.randomLaw(r, id), { pen: Math.exp(r.in(0, Math.log(3))), wave: r.in(0, 0.01), jitter: 0.004, start: 0.02, bend: 0.06, round: r.in(0, 0.05), timing: 0.012 }, r, pen));
   return out;
 }
 
 if (kind === 'doodles') {
-  const out = {}, r = D.rng(seed), doodles = D.loadDoodles(data('doodles.i16')), set = Array.from({ length: per }, () => D.nothing(r, doodles));
+  const out = {}, r = D.rng(seed), doodles = D.loadDoodles(data('doodles.i16'), ...(which === 'final' ? [600, 1200] : [0, 600])), set = Array.from({ length: per }, () => D.nothing(r, doodles));
   for (const [name, f] of [['network', Net.infer], ['older method', WL.infer]]) {
     const got = set.filter((d) => f(d).status !== 'unknown');
     out[name] = { n: per, turnedAway: per - got.length };
