@@ -1,8 +1,8 @@
-/* The later steps of the guided path: free throw, the throw that never lands, trick questions, and the end where everything opens.
+/* The later steps of the guided path: free throw, stopping a car, the throw that never lands, trick questions, the end where everything opens, and the page where they draw a universe of their own.
    Same shape every time: they show what they think, their version runs next to the real one, then a new case. */
 window.WLWorlds = function (app) {
   'use strict';
-  const { S, P, W, say, button, choices, show, act, finish, note } = app, WL = window.WL, L = window.WLLessons, Ask = window.WLAsk, G = WL.G;
+  const { S, P, W, say, button, choices, show, act, finish, note } = app, WL = window.WL, L = window.WLLessons, Ask = window.WLAsk, G = WL.G, H = window.WLIdeas.H;
   const { ctx, calm, INK, RED, WHITE, X, Y, paint, disc, stroke, label, arrow, ballR } = P, px = (p) => [X(p.x), Y(p.y)];
   const upTo = (run, t) => { const cut = run.filter((p) => p.t <= t); if (run.length && t < run[run.length - 1].t) cut.push(WL.at(run, Math.max(0, t))); return cut; };
   const rounds = (list, asked) => { let i = 0; const next = () => asked(list[i % list.length], i++); return next; };
@@ -50,6 +50,44 @@ window.WLWorlds = function (app) {
     const a = part(real, WHITE); drawPush(a, { x: 0, y: -1 }, 0.6 * h, r, WHITE);
     if (s.good) { label(W.shot.weight, a[0] - 54, a[1] + 0.45 * h, 'center', 17); return; }
     let b; inside(() => { b = part(s.own, RED); drawPush(b, s.push, 0.6 * h, r, RED); }); tag(W.mine, b, RED, 1); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 70) tag('Real', a, INK, -1);
+  };
+
+  /* ---------- stopping a car: one road, and the speed shown the whole way ---------- */
+  function car() {
+    const next = rounds([{ v: 30, w: W.car.ask }, { v: 20, w: W.car.ask2 }], (r) => {
+      const known = L.stopping(r.v), truth = 4 * known, scene = { kind: 'road', v: r.v, known, truth, put: 0 }, view = { x0: -truth * 0.36, x1: truth * 1.28, y1: truth * 0.3 };
+      say(r.w); act('drag'); show({ ...scene, tool: { step: truth / 40, at: () => ({ x: S.scene.put, y: 0 }), move: (q) => { S.scene.put = Math.min(truth * 1.24, Math.max(0, q.x)); document.getElementById('go').disabled = S.scene.put < known * 0.2; } } }, view);
+      button(W.check, () => {
+        const put = S.scene.put, id = L.readCar(put, known); act(null); show({ ...scene, put, told: true }, view);
+        say({ h: W.car[id].h, p: W.car.why(Math.round(L.speedAt(2 * r.v, known))) }); id === 'right' ? button(W.next, finish) : button(W.oneMore, next);
+      }, true);
+    });
+    next();
+  }
+  const carSize = () => Math.max(66, Math.min(150, P.size().wide * 0.105));
+  function drawCar(nose, y, color, clear = 1) {
+    const w = carSize(), h = w * 0.27, x = nose - w; ctx.globalAlpha = clear; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x + w * 0.18, y - h * 1.25); ctx.lineTo(x + w * 0.3, y - h * 2.1); ctx.lineTo(x + w * 0.64, y - h * 2.1); ctx.lineTo(x + w * 0.8, y - h * 1.25); ctx.closePath(); ctx.fillStyle = '#e6f4fd'; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(x, y - h * 1.35, w, h, 5); ctx.fillStyle = color; ctx.fill(); ctx.stroke();
+    for (const k of [0.22, 0.78]) { disc(x + w * k, y - h * 0.32, h * 0.38, INK, 0); disc(x + w * k, y - h * 0.32, h * 0.15, WHITE, 0); } ctx.globalAlpha = 1;
+  }
+  /** Its speed, on a sign above the roof. */
+  function speedSign(nose, y, mph) { const w = carSize(), x = nose - w * 0.5, top = y - w * 0.57 - 34; ctx.beginPath(); ctx.roundRect(x - 40, top, 80, 28, 6); ctx.fillStyle = WHITE; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke(); label(W.car.mph(Math.round(mph)), x, top + 15, 'center', 18); }
+  paint.road = (s, t) => {
+    const { wide, floor } = P.size(), size = carSize(), far = floor - size * 0.32, near = floor + size * 0.3, fast = 2 * s.v, small = wide < 600;
+    ctx.fillStyle = '#7d8aa5'; ctx.fillRect(0, far - size * 0.12, wide, near - far + size * 0.24); stroke([[0, far - size * 0.12], [wide, far - size * 0.12]], INK, 3); stroke([[0, near + size * 0.12], [wide, near + size * 0.12]], INK, 3);
+    const roof = far - size * 0.57 - 46, brakes = X(0); stroke([[brakes, near + size * 0.12], [brakes, roof + 6]], INK, 2.5, [5, 6]); label(W.car.brakes, brakes, roof - 8, 'center', 17);
+    stroke([[X(s.known), far - size * 0.12], [X(s.known), near + size * 0.12]], WHITE, 7);
+    // the slow car rolls in, brakes and stops at the line
+    const loop = L.stopSeconds(s.v) + 3.4, ts = s.told || calm ? 99 : (t % loop) - 0.9, xs = L.carAt(s.v, ts); drawCar(X(xs), far, WHITE); if (!s.told) speedSign(X(xs), far, L.speedAt(s.v, xs));
+    if (!s.told) { const x = X(s.put); drawCar(x, near, RED); if (!S.grab) pulse([x - size / 2, near - size * 0.25], size * 0.42, t); label(W.car.mph(fast), x - size * 0.5, near + size * 0.12 + 18, 'center', 18, RED); return; }
+    // the fast car: each stretch as long as the slow car's whole stop, with the speed it still has at the end of it
+    const T = L.stopSeconds(fast), now = calm ? 99 : ((t % (T * 1.3 + 3.2)) - 0.7) / 1.3, x = L.carAt(fast, now), low = near + size * 0.12 + 12;
+    for (let k = 1; k <= 4; k++) {
+      const a = X((k - 1) * s.known) + 3, b = X(k * s.known) - 3, part = Math.min(1, Math.max(0, x / s.known - k + 1)); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(a, low, b - a, 12); ctx.fillStyle = INK; ctx.fillRect(a, low, (b - a) * part, 12);
+      if (part > 0.995) label(k === 4 ? '0' : small ? String(Math.round(L.speedAt(fast, k * s.known))) : W.car.mph(Math.round(L.speedAt(fast, k * s.known))), X(k * s.known), low + 28, 'center', 18);
+    }
+    drawCar(X(s.put), near, RED, 0.45); drawCar(X(x), near, WHITE); speedSign(X(x), near, L.speedAt(fast, x)); if (x < s.put - s.known * 0.9 || x > s.put + s.known * 0.9) label(W.mine, X(s.put) - size * 0.5, near - size * 0.57 - 12, 'center', 17, RED);
   };
 
   /* ---------- around the Earth ---------- */
@@ -186,9 +224,53 @@ window.WLWorlds = function (app) {
   function open() {
     const same = !S.first || S.first.idea === 'right', v = S.first ? app.leaving(S.first) : 1.7; say(same ? W.open.same : W.open.changed); note(W.open.rail); act(null); S.done.add('open'); app.rail();
     show({ kind: 'table', balls: [...(same ? [] : [app.mine(S.first, v)]), { who: 'real', at: P.real(v), speed: v }] }, app.reach(v * 0.4));
-    const law = S.first && !same && S.first.law.id ? `#${S.first.law.id}.basketball` : ''; button(W.open.lab, () => { location.href = `lab.html${law}`; });
+    button(W.open.next, () => app.start('universe'));
     document.getElementById('links').hidden = false; const code = document.getElementById('code'); code.hidden = !S.first; if (S.first) code.textContent = `${W.open.code} ${classCode()}`;
   }
 
-  return { shot, orbit, tricks, open };
+  /* ---------- draw your own universe ---------- */
+  const U = window.WLUniverse, T = W.universe, FREE = { x0: -0.62, x1: 1.9, y1: 1.4 }, EDGE = { x0: -0.6, x1: 1.88, y1: 1.45 }, OTHERS = U.KINDS.filter((k) => k !== 'earth'), up2 = (p) => [X(p.x), Y(p.y) - ballR()];
+  function universe() { S.done.add('open'); app.rail(); redraw(T.ask); }
+  function redraw(words) {
+    const pts = [{ x: 0, y: H }], tool = { step: 0.05, at: () => pts[pts.length - 1], move: (q) => {
+      const p = { x: q.x, y: Math.max(0, q.y) }, was = tool.at(); if (Math.hypot(p.x - was.x, p.y - was.y) < 0.008) return;
+      pts.push(p); if (p.y <= 0.012 || p.x < EDGE.x0 || p.x > EDGE.x1 || p.y > EDGE.y1) { S.grab = null; solve(pts); }
+    }, up: () => { if (size(pts) > 0.5) solve(pts); else if (pts.length > 3) say({ p: T.more }, true); } };
+    say(words); act('drag'); button(null); show({ kind: 'free', line: pts, tool }, FREE);
+  }
+  function solve(pts) {
+    act(null); note(null); const got = U.solve(pts); if (!got) return redraw(T.wild);
+    say(T.solving); show({ kind: 'solving', line: pts, u: got.u, seconds: calm ? 0.2 : 1.3, done: () => enter(got) }, FREE);
+  }
+  function enter({ u, kind }) {
+    const from = WL.GEO.basketball, a = from.angle * Math.PI / 180, far = { x0: -9, x1: 13, y1: 9 }, g = Math.abs(u.gy);
+    S.found.add(kind); const left = OTHERS.filter((k) => !S.found.has(k)), n = OTHERS.length - left.length;
+    say({ h: kind === 'high' && g > 8 ? T.crushing : T.names[kind], p: T.says[kind === 'sideways' ? (u.gx < 0 ? 'back' : 'forward') : kind] || T.times(g, U.like(g)) }); if (n) note(T.found(n, OTHERS.length));
+    const shot = U.run(u, { ...from.release, vx: from.speed * Math.cos(a), vy: from.speed * Math.sin(a) }, { box: far, floor: from.r, seconds: 9 }), last = shot[shot.length - 1], back = last.y <= from.r + 0.01; // if it comes down, step back far enough to see it land
+    show({ kind: 'universe', u, shot, jump: U.run(u, { x: -1.35, y: 0.001, vx: 0, vy: 3 }, { box: far, seconds: 9 }) }, { x0: -2.1, x1: Math.max(5.3, back ? Math.min(11, last.x + 0.5) : 0), y1: Math.max(4.35, back ? Math.min(7.6, Math.max(...shot.map((p) => p.y)) + 0.5) : 0) });
+    button(T.go, () => { note(null); redraw({ h: T.redraw, p: left.length ? T.hints[left[0]] : T.all }); });
+  }
+  paint.free = (s, t) => {
+    P.table(H); stroke(U.table(U.EARTH).map(up2), WHITE, 4, [2, 9]); label(T.earth, X(U.ROLL * 0.4), P.size().floor + 20, 'center', 17);
+    stroke(s.line.map(up2), RED, 6); const p = up2(s.line[s.line.length - 1]); if (!S.grab) pulse(p, ballR(), t); if (s.line.length < 2) label('?', p[0] + ballR() + 34, p[1] - 6, 'center', 34); disc(p[0], p[1], ballR(), RED);
+  };
+  /** From Earth's gravity to theirs, until the path lies on their line. */
+  paint.solving = (s, t) => {
+    const k = P.ease(t / s.seconds), mix = (key) => U.EARTH[key] + k * (s.u[key] - U.EARTH[key]), path = U.table({ gx: mix('gx'), gy: mix('gy'), air: mix('air'), wait: mix('wait') }, EDGE); P.table(H);
+    ctx.globalAlpha = 0.4; stroke(s.line.map(up2), RED, 8); ctx.globalAlpha = 1; stroke(path.map(up2), INK, 3, [7, 6]); const p = up2(path[path.length - 1]); disc(p[0], p[1], ballR(), RED);
+    if (t > s.seconds + 0.45 && s.done) { const then = s.done; s.done = null; then(); }
+  };
+  /** A free throw and a jump, with the pull drawn as arrows all over the sky. */
+  paint.universe = (s, t) => {
+    const { k, wide, floor, top } = P.size(), strong = Math.hypot(s.u.gx, s.u.gy), len = strong < 0.02 ? 0 : Math.min(46, 9 + 15 * Math.sqrt(strong)), gap = wide < 600 ? 78 : 118; ctx.globalAlpha = 0.28;
+    for (let y = top + 30, row = 0; y < floor - 30; y += gap * 0.72, row++) for (let x = gap / 2 + (row % 2) * gap / 2; x < wide; x += gap) { if (!len) { disc(x, y, 3, INK, 0); continue; } const dx = s.u.gx / strong * len, dy = -s.u.gy / strong * len, a = Math.atan2(dy, dx); stroke([[x - dx / 2, y - dy / 2], [x + dx / 2, y + dy / 2]], INK, 3); for (const w of [2.5, -2.5]) stroke([[x + dx / 2, y + dy / 2], [x + dx / 2 + 8 * Math.cos(a + w), y + dy / 2 + 8 * Math.sin(a + w)]], INK, 3); }
+    ctx.globalAlpha = 1; P.court(); const end = (r) => r[r.length - 1].t, long = Math.min(5, Math.max(end(s.shot), Math.min(3, end(s.jump)))), now = calm ? 0.45 : Math.max(0, (t % (long * 1.2 + 1.2)) - 0.5) / 1.2, r = WL.GEO.basketball.r * k * 1.1;
+    inside(() => {
+      ctx.globalAlpha = 0.3; stroke(s.shot.map(px), RED, 5); ctx.globalAlpha = 1; const cut = upTo(s.shot, now), p = px(cut[cut.length - 1]); stroke(cut.map(px), RED, 6); disc(p[0], p[1], r, RED);
+      const j = WL.at(s.jump, Math.min(now, end(s.jump))), x = X(j.x), y = Y(j.y), m = k * 0.86, air = j.y > 0.02, leg = air ? 0.2 : 0.12;
+      stroke([[x, y - 0.75 * m], [x, y - 1.45 * m]], INK, 0.2 * m); stroke([[x - leg * m, y], [x, y - 0.8 * m], [x + leg * m, y]], INK, 0.12 * m); stroke([[x - 0.42 * m, y - (air ? 1.85 : 1.0) * m], [x, y - 1.4 * m], [x + 0.42 * m, y - (air ? 1.85 : 1.0) * m]], INK, 0.1 * m); disc(x, y - 1.75 * m, 0.15 * m, INK, 0);
+    });
+  };
+
+  return { shot, car, orbit, tricks, open, universe };
 };

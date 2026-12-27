@@ -1,4 +1,4 @@
-# Newton: draw what happens next
+# Newton: draw your universe
 
 Drag a ball off a table along the path you think it takes. Newton reads which idea of motion your line shows, plays it next to a real ball, and shows what else would happen if you were right. Then it teaches you why the real one wins, one step at a time.
 
@@ -12,23 +12,24 @@ Drag a ball off a table along the path you think it takes. Newton reads which id
 Everything runs in your browser. Your drawing never leaves your device.
 
 ## The guided path
-Eight steps. Only one is open at a time. The next opens when you get one right, not when you press Next.
+Nine steps. Only one is open at a time. The next opens when you get one right, not when you press Next.
 
 1. **Draw it.** One drag. Then watch Newton read your line: 400 ways a ball could move, dropping away until yours is left. It says how sure it is, rings the spot where your path goes wrong, and runs your idea on a free throw or a long fall.
 2. **Two shadows.** One lamp above, one at the side. You drag the ball to its next flash, and that one drag sets both how far forward and how far down. Newton tells you which of the two was off.
 3. **Three balls:** one dropped, one rolled, one rolled three times as fast. Which lands first?
 4. **On the Moon.** Same push, a sixth of the weight. You draw the whole path, then see the path Newton expected from your first line.
 5. **Free throw.** Drag an arrow for the push on the ball. It then flies as if you were right, beside the real shot.
-6. **Never land.** Throw a ball around the Earth, then say what pulls on the Moon.
-7. **Trick questions.** Newton picks the ones your earlier answers say will catch you.
-8. **Everything opens:** every step, a class code, and the lab.
+6. **Stopping a car.** One car stops from 30 mph. You drag a second one, going 60 with the same brakes, to where it stops. Then it drives, with its speed on a sign the whole way: where the first car has stopped, it is still going 52. Four times the road, not twice.
+7. **Never land.** Throw a ball around the Earth, then say what pulls on the Moon.
+8. **Trick questions.** Newton picks the ones your earlier answers say will catch you.
+9. **Draw your own universe.** Drag the ball any way you like. Newton works out the gravity that would do that, gives it a plain name (low, high, none, upside-down, sideways, thick air, late), and runs a free throw and a jump there. One button: redraw it. Every step is open for replay, and there is a class code.
 
 A wrong answer runs, so you see what it would lead to, and then you get another case. A right first answer moves straight on: about 20 screens in all.
 
-Both networks below do the reading: `app/ideas.js` turns it into one plain idea. `app/lessons.js` holds the physics and the marking of the later steps.
+Both networks below do the reading: `app/ideas.js` turns it into one plain idea. `app/lessons.js` holds the physics and the marking of the later steps. `app/universe.js` solves for a universe: the ball always leaves at the same speed, so the path alone fixes how hard and which way it is pulled, how thick the air is and when the pull starts. If none fits, it says so.
 
 ## The lab
-`app/lab.html` is the open-ended part.
+`app/lab.html` is the detailed version, for teachers. The class page opens it.
 1. **You draw a line and tap three camera flashes.** A line shows where the ball goes. The flashes add when.
 2. **Two small neural networks read it.** The first (`app/net.js`) names the nearest of 12 laws. While you draw, it rules out universes among 400. The second (`app/reader.js`) recovers the motion itself: how far sideways and how far down at every moment, with a band that says how sure it is. So an idea between the named laws runs as you drew it. Both were trained from scratch on drawings simulated by our own physics engine, shaken with the wobble of real pen strokes.
 3. **It can say no.** When two laws are close, it shows both and asks. When nothing fits, it says so.

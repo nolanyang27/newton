@@ -1,4 +1,4 @@
-/* The physics and the marking behind the later steps: the free throw, the throw around the Earth and the Moon.
+/* The physics and the marking behind the later steps: the free throw, the car, the throw around the Earth and the Moon.
    No drawing here, so all of it can be tested on its own. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'));
@@ -32,6 +32,16 @@
     if (off >= 140) return 'against';
     return along < 50 && along < off ? 'along' : off <= 80 && along < 100 ? 'mix' : 'other';
   }
+
+  /* ---------- Braking ----------
+     x is where the front of the car is, in meters past the spot where the brakes come on. Speeds are in miles per hour. */
+  const CAR = WL.GEO.car, MPH = 0.44704;
+  const stopping = (mph) => (mph * MPH) ** 2 / (2 * CAR.brake), stopSeconds = (mph) => mph * MPH / CAR.brake;
+  /** Before the brakes come on (t below 0) it just rolls. */
+  const carAt = (mph, t) => { const s = Math.min(t, stopSeconds(mph)); return mph * MPH * s - (s > 0 ? CAR.brake * s * s / 2 : 0); };
+  const speedAt = (mph, x) => (x <= 0 ? mph : mph * Math.sqrt(Math.max(0, 1 - x / stopping(mph))));
+  /** known: how far the slower car went. put: where they stopped the car that goes twice as fast. */
+  function readCar(put, known) { const k = put / known; return Math.abs(k - 4) <= 0.6 ? 'right' : Math.abs(k - 2) <= 0.35 ? 'double' : 'other'; }
 
   /* ---------- Throwing a ball around the Earth ----------
      Lengths in Earth radii. Speed 1 is just right for a circle at that height. */
@@ -70,5 +80,5 @@
     return { run, seconds: run[run.length - 1].t, out, on };
   }
 
-  return { TOP, shotAt, pushed, readPush, LEDGE, toss, circling };
+  return { TOP, shotAt, pushed, readPush, stopping, stopSeconds, carAt, speedAt, readCar, LEDGE, toss, circling };
 });

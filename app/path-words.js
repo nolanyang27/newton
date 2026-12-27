@@ -1,6 +1,6 @@
 /* Every sentence on the guided path, in one place. h: the headline. p: one or two short sentences. */
 window.WLPathWords = {
-  steps: { drop: 'Draw it', apart: 'Two shadows', race: 'Three balls', lunar: 'On the Moon', shot: 'Free throw', orbit: 'Never land', tricks: 'Trick questions', open: 'Everything' },
+  steps: { drop: 'Draw it', apart: 'Two shadows', race: 'Three balls', lunar: 'On the Moon', shot: 'Free throw', car: 'Stopping a car', orbit: 'Never land', tricks: 'Trick questions', open: 'Everything' },
   drop: {
     ask: { h: 'The ball rolls off the table. Where does it go?', p: 'Drag it along the path you think it takes.' },
     more: { p: 'Keep going, down to the floor.' },
@@ -60,6 +60,13 @@ window.WLPathWords = {
     mix: { h: 'Down is right. Forward isn\u2019t.', p: 'The hand let go, so nothing pushes the ball forward. Only its weight is left.' },
     other: { h: 'With that push, it would do this.', p: 'Only the ball\u2019s weight pulls on it, straight down.' },
   },
+  car: {
+    ask: { h: 'Going 30, this car stops at the line.', p: 'The red car goes 60, with the same brakes. Drag it to where it stops.' },
+    ask2: { h: 'Going 20, this car stops at the line.', p: 'The red car goes 40, with the same brakes. Drag it to where it stops.' },
+    right: { h: 'You got it. Four times as far.' }, double: { h: 'Not twice as far. Four times.' }, other: { h: 'It takes four times as far.' },
+    why: (mph) => `At the line, where the slow car has stopped, the fast one is still going ${mph}. It covers so much road before the brakes can slow it down.`,
+    brakes: 'Brakes on', mph: (v) => `${v} mph`,
+  },
   orbit: {
     ask: { h: 'What if the table were this tall?', p: 'Throw the ball so hard that it never lands. Drag an arrow out of it.' },
     throwIt: 'Throw it', gone: { h: 'There it goes.', p: '' }, scale: 'Not to scale.',
@@ -100,7 +107,17 @@ window.WLPathWords = {
   open: {
     changed: { h: 'You started with the red line.', p: 'Now you know why the white one is right. Everything is unlocked.' },
     same: { h: 'You had it right from the start.', p: 'And now you know why. Everything is unlocked.' },
-    lab: 'Make up your own physics', rail: 'Tap a dot at the top to replay a step.', code: 'Class code:',
+    next: 'Draw your own universe', rail: 'Tap a dot at the top to replay a step.', code: 'Class code:',
+  },
+  universe: {
+    ask: { h: 'Draw your own universe.', p: 'The dotted path is Earth. Drag the ball somewhere else, and Newton works out the gravity.' },
+    redraw: 'Redraw your universe.', go: 'Redraw it', solving: { h: 'Newton is working out the gravity.', p: '' }, earth: 'Earth', crushing: 'Crushing gravity', found: (n, all) => `You\u2019ve found ${n} of ${all}.`,
+    wild: { h: 'No gravity does that.', p: 'Gravity can only bend a path one way. Try a simpler one.' }, more: 'Keep going a little farther.',
+    times: (g, like) => `The pull is ${g > 20 ? 'more than 20' : g < 0.1 ? 'less than a tenth' : `about ${g.toFixed(1)} times`}${g > 20 ? ' times' : g < 0.1 ? ' of' : ''} Earth\u2019s${like ? `, close to ${like}` : ''}.`,
+    names: { earth: 'Normal gravity', low: 'Low gravity', high: 'High gravity', none: 'No gravity', up: 'Upside-down gravity', sideways: 'Sideways gravity', air: 'Thick air', late: 'Late gravity' },
+    says: { earth: 'This is the universe you live in. Draw one that isn\u2019t.', none: 'Nothing ever falls. Whatever you throw just keeps going.', up: 'Everything falls up. Hold on to something.', back: 'Everything gets pulled back as it falls.', forward: 'Everything gets pulled forward as it falls.', air: 'Everything loses its speed, like a ball thrown underwater.', late: 'Things hang in the air for a moment, then fall.' },
+    hints: { low: 'Try landing farther away.', high: 'Try landing closer to the table.', none: 'Try a path that never comes down.', up: 'Try a path that goes up.', sideways: 'Try a path that curves back under the table.', air: 'Try a path that runs out of speed and drops.', late: 'Try going straight out first, then falling.' },
+    all: 'You\u2019ve found them all. Draw any path you like.',
   },
   next: 'Next', check: 'Check', oneMore: 'Try another one', retry: 'Try again', mine: 'Yours', real: 'Real ball',
 };

@@ -3,10 +3,10 @@
   'use strict';
   const WL = window.WL, Ideas = window.WLIdeas, W = window.WLPathWords, H = Ideas.H, G = WL.G;
   const $ = (id) => document.getElementById(id);
-  const ORDER = ['drop', 'apart', 'race', 'lunar', 'shot', 'orbit', 'tricks', 'open'];
+  const ORDER = ['drop', 'apart', 'race', 'lunar', 'shot', 'car', 'orbit', 'tricks', 'open'];
   const V = 1.7;                      // the white ball's speed on the table, in m/s
 
-  const S = { step: 'drop', at: 0, clock: 0, act: null, done: new Set(), read: null, first: null, scene: {}, tricks: {}, tag: Math.floor(Math.random() * 4096) };
+  const S = { step: 'drop', at: 0, clock: 0, act: null, done: new Set(), read: null, first: null, scene: {}, tricks: {}, found: new Set(), tag: Math.floor(Math.random() * 4096) };
   let hand = [];
   const P = window.WLPicture(S), { canvas, real, lands, look, layout, world, X, Y, WALL } = P;
 
@@ -151,7 +151,7 @@
     e.preventDefault(); const t = tool(), at = t.at(), q = { x: at.x + d[0] * t.step, y: at.y + d[1] * t.step }; (t.key || t.move)(q);
   });
 
-  const Worlds = window.WLWorlds({ S, P, W, say, button, choices, show, act, finish, rail, mine, leaving, reach, note });
-  start(ORDER.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'drop'); P.run();
+  const Worlds = window.WLWorlds({ S, P, W, say, button, choices, show, act, finish, rail, mine, leaving, reach, note, start });
+  start([...ORDER, 'universe'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'drop'); P.run();
   window.__path = { S, X, Y, ballR: P.ballR, start }; // for the tests
 })();
