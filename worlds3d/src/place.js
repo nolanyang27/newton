@@ -157,6 +157,7 @@ export class Water {
     this.on = s.calm ? (alive ? 1 : 0) : clamp(this.on + (alive ? dt * 0.9 : -dt * 4), 0, 1);
     this.group.visible = this.on > 0 && Boolean(s.move);
     if (!this.group.visible) return;
+    this.sheet.visible = !/-wait$/.test(s.lawId || ''); // water that hangs before it falls reads as a doorway
     this.group.scale.setScalar(ease(Math.min(1, this.on * 1.6)) + 1e-3);
     this.time.value = s.calm ? 0.13 : (s.clock || 0) * 0.42;
     this.show.value = s.calm ? 9 : Math.max(0, this.on - 0.4) * 1.6;

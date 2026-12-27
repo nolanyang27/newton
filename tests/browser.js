@@ -21,7 +21,8 @@ async function open(browser, size, opts = {}) {
   if (process.env.WL3D) await page.addInitScript(() => { window.WL3D_ANY = true; }); // draw in 3D even without a graphics card (slow)
   await page.goto(URL); await page.waitForTimeout(150);
   const snap = async (n) => { if (OUT) await page.screenshot({ path: path.join(OUT, `${size}-${n}.png`) }); };
-  const px = (p) => page.evaluate((q) => { const o = __scene.toWorld(0, 0), a = __scene.toWorld(100, 100); return { x: (q.x - o.x) / (a.x - o.x) * 100, y: (q.y - o.y) / (a.y - o.y) * 100 }; }, p);
+  // Where a point of the scene sits on screen. The 3D view has perspective, so close in on it step by step.
+  const px = (p) => page.evaluate((q) => { let x = innerWidth / 2, y = innerHeight / 3; for (let i = 0; i < 8; i++) { const o = __scene.toWorld(x, y), a = __scene.toWorld(x + 5, y), b = __scene.toWorld(x, y + 5); x += 5 * (q.x - o.x) / (a.x - o.x); y += 5 * (q.y - o.y) / (b.y - o.y); } return { x, y }; }, p);
   const step = () => page.evaluate(() => document.body.dataset.step);
   const heading = () => page.evaluate(() => { const s = document.querySelector(`#panel > [data-step="${document.body.dataset.step}"]`); return (s.querySelector('.ask, .law-name') || {}).textContent; });
   const until = (s) => page.waitForFunction((n) => document.body.dataset.step === n, s, { timeout: 5000 });

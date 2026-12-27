@@ -21,7 +21,7 @@ const methods = {
   'version 2': (d) => { const q = Net.infer(d); return { ...fromLaw(q.top[0].law), ours: q.status === 'law' && q.law.id === 'keep-accel' }; },
   'read straight off': Rivals.straightOff, 'least squares': Rivals.leastSquares,
 };
-const out = {};
+const sure = (q) => q.status === 'law' && q.law.id === 'keep-accel', out = {};
 console.log(`== ${which}, ${kind} laws, ${n} simulated drawings`);
 for (const [name, f] of Object.entries(methods)) {
   const e = { side: [0, 0, 0], fall: [0, 0, 0] }, by = {}, t0 = process.hrtime.bigint(); let wrongOurs = 0, clearly = 0;
@@ -29,7 +29,7 @@ for (const [name, f] of Object.entries(methods)) {
     const q = f(drawing), b = by[family] = by[family] || [0, 0];
     for (const axis of ['side', 'fall']) if (truth[axis]) truth[axis].forEach((v, i) => { const [lo, mid, hi] = q[axis][i], miss = Math.abs(v - mid); e[axis][0] += miss; e[axis][1]++; if (v >= lo - 1e-9 && v <= hi + 1e-9) e[axis][2]++; b[0] += miss; b[1]++; });
     const far = truth.side && (truth.kept < 0.75 || truth.kept > 1.33) || Math.abs(truth.fall[3] - 0.25) > 0.06;
-    if (far) { clearly++; if (name === 'reader' ? Reader.settle(Net.infer(q.d), q).law?.id === 'keep-accel' : q.ours) wrongOurs++; }
+    if (far) { clearly++; if (name === 'reader' ? sure(Reader.settle(Net.infer(q.d), q)) : q.ours) wrongOurs++; }
   }
   const ms = Number(process.hrtime.bigint() - t0) / 1e6 / n, p = ([s, c]) => +(100 * s / c).toFixed(2);
   out[name] = { side: p(e.side), fall: p(e.fall), both: p([e.side[0] + e.fall[0], e.side[1] + e.fall[1]]), bandSide: p([e.side[2], e.side[1]]), bandFall: p([e.fall[2], e.fall[1]]), wrongOurs, clearly, ms: +ms.toFixed(1), by: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, p(v)])) };

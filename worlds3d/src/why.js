@@ -59,7 +59,7 @@ export class Shadows {
     this.rays.count = n; this.rays.instanceMatrix.needsUpdate = true;
     const size = v.small ? 14 : 18;
     L.text('Sideways only', wall * 0.5, -base, HALF, { dy: size * 1.25, size, align: 'center', weight: 700 });
-    L.text('Falling only', wall, tall - base, 0, { dy: -size * 0.95, size, align: 'center', weight: 700 });
+    L.text('Falling only', wall, tall - base, 0, { dy: -size * 1.6, size, align: 'center', weight: 700 });
   }
 }
 

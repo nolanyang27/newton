@@ -188,6 +188,11 @@ input[type="range"]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-ra
 
 /* ---------- End ---------- */
 .step[data-step="end"] .actions { position: static; background: none; } /* first the sentence, then the button */
+.compare { width: 100%; }
+.compare summary { width: fit-content; min-height: 2.75rem; display: flex; align-items: center; padding-inline: 0.25rem; font-weight: 600; font-size: 1rem; cursor: pointer; list-style: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+.compare summary::-webkit-details-marker { display: none; }
+.compare summary:hover { text-decoration-thickness: 4px; }
+.compare .say { margin-top: 0.1rem; padding-left: 0.8rem; border-left: 3px solid var(--ink); }
 .then-now { display: flex; gap: 0.9rem; width: 100%; }
 .then-now figure { flex: 0 1 12rem; margin: 0; }
 .then-now canvas { display: block; width: 100%; aspect-ratio: 4 / 3; margin-bottom: 0.4rem; border: 2.5px solid var(--ink); border-radius: 0.6rem; }
@@ -227,6 +232,9 @@ textarea { display: block; width: 100%; padding: 0.55rem 0.8rem; border: 2.5px s
   .primary { padding-inline: 1.3rem; }
   .attempts li { width: 6rem; font-size: 0.9375rem; }
   .attempts canvas { width: 6rem; height: 4.5rem; }
+  .step[data-step="end"] { gap: 0.6rem; }
+  .step[data-step="end"] .ask { font-size: 2.5rem; }
+  .then-now figure { flex-basis: 9.5rem; }
   .step[data-step="win"] { gap: 0.6rem; }
   .step[data-step="win"] .ask { font-size: 2rem; }
 }

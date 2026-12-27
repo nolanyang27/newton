@@ -69,10 +69,13 @@
     const n = net();
     let h = x.map((v, i) => (v - n.mean[i]) / n.sd[i]);
     for (const l of n.body) h = through(l, h, true);
-    const o = through(n.head, h), at = (i) => { const k = KINDS + 6 + 3 * i, m = o[k + 1]; return [m - plus(o[k]), m, m + plus(o[k + 2])]; };
+    const o = through(n.head, h), kinds = soft(o.subarray(0, KINDS));
+    // Set on practice drawings: a little narrower for a rule it knows, a little wider for one it doesn't.
+    const width = 0.6 + 0.45 * Math.min(1, kinds[BENT] / (1 - kinds[NOTHING] + 1e-9) / 0.5);
+    const at = (i) => { const k = KINDS + 6 + 3 * i, m = o[k + 1]; return [m - width * plus(o[k]), m, m + width * plus(o[k + 2])]; };
     const share = (b) => b.map((v) => Math.min(1, Math.max(0, v)));
     return {
-      h, kinds: soft(o.subarray(0, KINDS)), hard: yes(o[KINDS]), lasts: soft(o.subarray(KINDS + 1, KINDS + 4)), hold: yes(o[KINDS + 4]), same: yes(o[KINDS + 5]),
+      h, kinds, hard: yes(o[KINDS]), lasts: soft(o.subarray(KINDS + 1, KINDS + 4)), hold: yes(o[KINDS + 4]), same: yes(o[KINDS + 5]),
       side: MOMENTS.map((_, i) => share(at(i))), fall: MOMENTS.map((_, i) => share(at(7 + i))), kept: at(14).map((v) => 2 ** v),
     };
   }
@@ -122,7 +125,7 @@
 
   /* ---------- from possible universes to one answer ---------- */
   const OURS = 2 * 4, SURE = 0.8, DOUBT = 0.25;
-  const ENOUGH = 0.25, SLIM = 0.03; // when both readings say ours: how sure the second must be to agree, or to ask
+  const ENOUGH = 0.29, SLIM = 0.03; // when both readings say ours: how sure the second must be to agree, or to ask
   const HALF = Math.ceil(MOMENTS.length / 2) - 1; // the middle moment, at half time
   /** The nearest of the 12 named laws. Between orders 1 and 2 the name goes to the closer curve; only the real thing is called ours. */
   function nameOf(law) {
@@ -157,7 +160,7 @@
     if (none > 0.5) return { ...out, status: 'unknown', reason: 'nofit' };
     if (ours >= SURE) return { ...out, status: 'law', ours: true, law: mine.law, id: 'keep-accel', exact: true };
     const other = top.find((t) => t.id !== 'keep-accel');
-    if (ours > DOUBT && other) return { ...out, status: 'pair', pair: [mine, other].sort((a, b) => b.p - a.p) };
+    if (ours > DOUBT && other) return { ...out, status: 'pair', law: null, pair: [mine, other].sort((a, b) => b.p - a.p) };
     const law = other.law;
     return { ...out, status: 'law', law, id: other.id, exact: r.kinds[BENT] < 0.5 && (law.kind & 3) !== 3 };
   }
@@ -183,7 +186,7 @@
       if (d.ourChance >= ENOUGH) return use('keep-accel', true);
       const other = d.top.find((t) => t.id !== 'keep-accel'), mine = first.top[0];
       if (!other) return out;
-      if (d.ourChance >= SLIM) return { ...out, status: 'pair', pair: [mine, { id: other.id, law: other.law, v: other.law.speed, p: other.p }] };
+      if (d.ourChance >= SLIM) return { ...out, status: 'pair', law: null, pair: [mine, { id: other.id, law: other.law, v: other.law.speed, p: other.p }] };
       return use(other.id, false);
     }
     if (first.status === 'law') return use(first.law.id, d.id === first.law.id ? d.exact : false);

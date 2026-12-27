@@ -246,13 +246,13 @@
       function hill(x, size, color) {
         var h = up * size, q = w * size * 1.5, X = function (n) { return x + n * q; }, Y = function (n) { return y - n * h; };
         if (kind === 'keep') {
-          fill(color, [[X(-1), y], [X(-0.42), Y(0.6)], [X(0), Y(1)], [X(0.36), Y(0.62)], [X(0.52), Y(0.68)], [X(1.05), y]]);
+          fill(color, [[X(-1), y + 22], [X(-0.42), Y(0.6)], [X(0), Y(1)], [X(0.36), Y(0.62)], [X(0.52), Y(0.68)], [X(1.05), y + 22]]);
           fill(p.paper, [[X(-0.24), Y(0.78)], [X(0), Y(1)], [X(0.2), Y(0.79)], [X(0.1), Y(0.72)], [X(0.02), Y(0.8)], [X(-0.1), Y(0.7)]]);
         } else if (kind === 'fade') {
-          fill(color, [[X(-1), y], [X(-0.86), Y(0.42)], [X(-0.6), Y(0.45)], [X(-0.54), Y(0.8)], [X(0.4), Y(0.84)], [X(0.47), Y(0.4)], [X(0.8), Y(0.38)], [X(0.92), y]]);
+          fill(color, [[X(-1), y + 22], [X(-0.86), Y(0.42)], [X(-0.6), Y(0.45)], [X(-0.54), Y(0.8)], [X(0.4), Y(0.84)], [X(0.47), Y(0.4)], [X(0.8), Y(0.38)], [X(0.92), y + 22]]);
         } else if (kind === 'quit') {
-          for (var i = 0; i < 9; i++) { var t = 0.38 + 0.6 * Math.exp(-Math.pow((i - 3.6) / 2.4, 2)) * (0.8 + 0.2 * Math.sin(i * 2.3)); ctx.fillStyle = color; ctx.fillRect(X(-0.9 + i * 0.2), Y(t), q * 0.205, h * t); }
-        } else fill(color, [[X(-0.9), y], [X(-0.2), Y(0.5)], [X(-0.3), Y(0.3)], [X(0.8), Y(1)], [X(0.35), Y(0.45)], [X(0.95), Y(0.62)], [X(0.7), y]]);
+          for (var i = 0; i < 9; i++) { var t = 0.38 + 0.6 * Math.exp(-Math.pow((i - 3.6) / 2.4, 2)) * (0.8 + 0.2 * Math.sin(i * 2.3)); ctx.fillStyle = color; ctx.fillRect(X(-0.9 + i * 0.2), Y(t), q * 0.205, h * t + 22); }
+        } else fill(color, [[X(-0.9), y + 22], [X(-0.2), Y(0.5)], [X(-0.3), Y(0.3)], [X(0.8), Y(1)], [X(0.35), Y(0.45)], [X(0.95), Y(0.62)], [X(0.7), y + 22]]);
       }
       hill(v.L + v.aw * 0.5, 0.42, far); hill(b, 0.72, near); hill(a, 0.6, near);
       [[0.36, 0.8], [0.63, 1], [0.7, 0.7], [0.95, 0.9]].forEach(function (q) { // trees
