@@ -49,7 +49,7 @@
       if (r.outcome === 'kept') return law.falling === 'wait'
         ? ['Your Moon stays up', 'A short wait hardly matters over a month. This law breaks somewhere else.']
         : ['The Moon comes back around', 'It keeps moving, and Earth keeps bending its path. One lap takes 27 days.'];
-      if (law.rule === 'heavy' && r.kind === 'hit') return [`The Moon hits Earth in ${span(r.days)}`, 'In your universe, heavy things fall faster. Nothing you know is as heavy as the Moon.'];
+      if (law.rule === 'heavy' && r.kind === 'hit') return [`The Moon hits Earth in ${span(r.days)}`, 'In your universe, heavy things fall faster. The Moon is far heavier than any ball.'];
       if (law.rule === 'curl') return r.kind === 'hit' ? [`The Moon hits Earth in ${span(r.days)}`, 'In your universe, motion keeps its curve, and Earth bends it even more.']
         : ['The Moon swoops in', `In your universe, motion keeps its curve, and Earth bends it even more. The Moon dives to ${Math.round(100 * r.nearest)}% of its distance and back.`];
       if (r.kind === 'hit') return [`The Moon hits Earth in ${span(r.days)}`, s === 'quit'

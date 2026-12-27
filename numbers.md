@@ -24,7 +24,7 @@ Every number quoted about Newton comes from here.
 
 Fair side by side: "96.6% against 86.9% and 68.3%". All three are forced to give one answer on the same drawings. Don't put 98.6% next to 68.3%: the 98.6% covers only drawings the network chose to answer.
 
-- **Real pen wobble:** strokes that people drew as "line" in Google's Quick, Draw! data, reduced to how far they stray from straight, then bent around our paths at 1 to 3 times their size. These are real wobbles on simulated paths, not real answers. The people behind the test strokes were kept out of training.
+- **Real pen wobble:** strokes that people drew as "line" in Google's Quick, Draw! data, reduced to how far they stray from straight, then bent around our paths at 1 to 3 times their size. These are real wobbles on simulated paths, not real answers. The test strokes were kept out of training. The data doesn't say who drew each one, so the same person may have strokes on both sides.
 - **Normal hand:** slow wobble of about 2 cm on a 78 cm table, taps off by about 12% of the gap between flashes. **Very shaky:** about 4 cm and 25%. Same recipe as version 1, new seed (app/practice.js).
 - **Closest picture:** one picture per law, stretched to the drawing's width. It sees the same line and flashes.
 - **Fairness:** the network trained on the same kind of simulated drawing it is tested on, with wider settings. The older method was tuned on the normal and shaky recipes, not on real pen wobble.

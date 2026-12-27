@@ -1,7 +1,7 @@
 /* node tests/score.js <dev|final> <pen|normal|shaky|doodles> [perLaw]
    Three ways to read the same simulated drawings: the network, the hand-built method it replaced, and a
    simple closest-picture method. dev is for tuning. final is the held-out set: opened once, on frozen code.
-   The pen strokes behind "pen" and "doodles" come from people whose strokes were never used in training,
+   The pen strokes behind "pen" and "doodles" were never used in training,
    and dev and final use different halves of them. */
 const path = require('path');
 const WL = require('../app/engine.js'), Net = require('../app/net.js');
