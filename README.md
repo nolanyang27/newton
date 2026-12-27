@@ -48,7 +48,7 @@ To train it again, see the first lines of the files in `train/`: `strokes.py`, t
 | tests/ | tests, the held-out results and what they were scored on |
 | worlds3d/ | source of app/world3d.js |
 
-To host it, upload the `app` folder anywhere that serves plain files, then put a `preview.jpg` (1200 x 630) next to index.html and set its full address in the `og:image` line.
+To host it, upload the `app` folder anywhere that serves plain files.
 
 ## Credits
 Pen strokes from Google's Quick, Draw! dataset (CC BY 4.0), three.js (MIT) and the National Park typeface (OFL). Every source, for data and for facts: [CREDITS.md](CREDITS.md).
