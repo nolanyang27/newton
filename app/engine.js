@@ -290,8 +290,9 @@
      winning only because it can bend to fit anything. */
 
   const TUNE = {
-    n: 32, pathSd: 0.05, pathWeight: 8, flashSd: 0.06, tail: 4,
-    sure: 0.7, maxPath: 0.11, maxFlash: 0.2, minEnd: 0.14,
+    n: 32, pathSd: 0.05, pathWeight: 2, flashSd: 0.035, timeSd: 0.012, tail: 20, marks: 10,
+    hands: [0.7, 1, 1.4, 2, 2.8], // from a steady hand to a very shaky one
+    sure: 0.7, pair: 0.55, turnUp: 0.1, turnBack: 0.17, maxPath: 0.11, maxFlash: 0.2, minEnd: 0.14,
   };
   const FAMILY = {
     keep: [{}],
@@ -309,7 +310,12 @@
     const [s, f] = id.split('-');
     return FAMILY[s].flatMap((a) => FAMILY[f].map((b) => {
       const law = makeLaw(s, f, { ...a, ...b });
-      return { law, run: tableDrop(law, 1), reach: push(law, GEO.table.fall) };
+      const run = tableDrop(law, 1), d = GEO.table.flash / 4;
+      const marks = FLASHES.map((t) => {
+        const p = at(run, t), a = at(run, t - d), b = at(run, t + d);
+        return { x: p.x, y: p.y, vx: (b.x - a.x) / (2 * d), vy: (b.y - a.y) / (2 * d) };
+      });
+      return { law, run, marks, reach: push(law, GEO.table.fall) };
     }));
   }
   let CACHE = null;
@@ -324,9 +330,13 @@
     d2 /= TUNE.n;
     let cost = 0.5 * TUNE.pathWeight * d2 / TUNE.pathSd ** 2, f2 = 0;
     if (flashes) for (let i = 0; i < 3; i++) {
-      const p = at(shape.run, FLASHES[i]), e = (p.x * v - flashes[i].x) ** 2 + (p.y - flashes[i].y) ** 2;
+      // A tap can be off in place, or a little early or late: late taps slide along the
+      // ball's motion, so the allowance is wider that way and wider for a faster ball.
+      const { x, y, vx, vy } = shape.marks[i], ex = flashes[i].x - x * v, ey = flashes[i].y - y;
+      const speed = Math.hypot(vx * v, vy) || 1e-9, slide = (ex * vx * v + ey * vy) / speed, e = ex * ex + ey * ey;
+      const spot = TUNE.flashSd ** 2, late = spot + (speed * TUNE.timeSd) ** 2;
       f2 += e / 3;
-      cost += heavy(e / TUNE.flashSd ** 2, TUNE.tail);
+      cost += heavy(slide * slide / late + (e - slide * slide) / spot, TUNE.tail) + 0.5 * Math.log(late / spot);
     }
     return { cost, v, pathOff: Math.sqrt(d2), flashOff: Math.sqrt(f2) };
   }
@@ -340,7 +350,7 @@
       const logs = [];
       for (const shape of family) for (const end of ends) {
         const s = scoreShape(shape, end, line, flashes);
-        logs.push(-s.cost);
+        for (const k of TUNE.hands) logs.push(-s.cost / (k * k) - (flashes ? TUNE.marks : TUNE.pathWeight) * Math.log(k));
         if (!best || s.cost < best.cost) best = { ...s, law: shape.law };
       }
       const max = Math.max(...logs);
@@ -371,11 +381,16 @@
     if (!line || !flashes || flashes.length !== 3 || !flashes.every(good)) return { status: 'unknown', reason: 'input', top: [] };
     const top = rank(line, flashes).slice(0, 3).map((r) => ({ id: r.id, p: r.p, law: r.best.law, v: r.best.v, pathOff: r.best.pathOff, flashOff: r.best.flashOff }));
     const [a, b] = top;
-    if (Math.max(...line.map((p) => p.y)) > GEO.table.height + 0.12) return { status: 'unknown', reason: 'up', top };
-    if (Math.min(...line.map((p) => p.x)) < -0.15) return { status: 'unknown', reason: 'back', top };
+    let left = 0, up = 0, maxX = 0, minY = GEO.table.height; // how far the line ever turns back
+    for (const p of resample(line, 80)) {
+      maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y);
+      left = Math.max(left, maxX - p.x); up = Math.max(up, p.y - minY);
+    }
+    if (up > TUNE.turnUp) return { status: 'unknown', reason: 'up', top };
+    if (left > TUNE.turnBack) return { status: 'unknown', reason: 'back', top };
     if (a.pathOff > TUNE.maxPath || a.flashOff > TUNE.maxFlash) return { status: 'unknown', reason: 'nofit', top };
     if (a.p >= TUNE.sure) return { status: 'law', law: a.law, v: a.v, p: a.p, top };
-    if (a.p + b.p >= TUNE.sure) return { status: 'pair', pair: [a, b], top };
+    if (a.p + b.p >= TUNE.pair) return { status: 'pair', pair: [a, b], top };
     return { status: 'unknown', reason: 'many', top };
   }
 

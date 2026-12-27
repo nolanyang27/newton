@@ -73,3 +73,12 @@ test('bad input never throws', () => {
   for (const stroke of [null, undefined, [], [{ x: NaN, y: 1 }], [{ x: 0, y: 0 }, { x: 0, y: 0 }]])
     assert.equal(WL.infer({ stroke, flashes: [] }).status, 'unknown');
 });
+
+test('a line that turns back on itself is turned away, with the reason', () => {
+  const H = 0.784, wave = (f) => Array.from({ length: 80 }, (_, i) => f(i / 79));
+  const zig = wave((s) => ({ x: 0.5 * s + 0.22 * Math.sin(12.566 * s), y: H * (1 - s) }));
+  const loop = wave((s) => ({ x: 0.6 * s + 0.15 * Math.sin(6.283 * s), y: H * (1 - s) + 0.17 * (1 - Math.cos(12.566 * s)) * (s > 0.5) }));
+  const f = (l) => [0.2, 0.5, 0.8].map((k) => WL.along(l, k));
+  assert.deepEqual([WL.infer({ stroke: zig, flashes: f(zig) }).status, WL.infer({ stroke: zig, flashes: f(zig) }).reason], ['unknown', 'back']);
+  assert.deepEqual([WL.infer({ stroke: loop, flashes: f(loop) }).status, WL.infer({ stroke: loop, flashes: f(loop) }).reason], ['unknown', 'up']);
+});
