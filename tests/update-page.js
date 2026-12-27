@@ -15,6 +15,6 @@ const N = {
 for (const t of Object.keys(first)) for (const k of Object.keys(KEYS)) N[`${t}.${k}`] = `${first[t][k].toFixed(1)}%`;
 const page = at('../app/inside.html');
 fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace(/(data-n="([^"]+)">)[^<]*(<)/g, (m, a, key, z) => { if (!(key in N)) throw Error(`no number for ${key}`); return a + N[key] + z; }));
-const js = JSON.stringify({ first, dots: T.pen.dots.map((d) => d.slice(0, 2)) });
+const js = JSON.stringify({ n: T.pen.n, first, dots: T.pen.dots.map((d) => d.slice(0, 2)) });
 fs.writeFileSync(at('../app/inside-data.js'), `/* Results of the held-out test, written by tests/update-page.js. */\nwindow.WLResults = ${js};\n`);
 console.log(N);

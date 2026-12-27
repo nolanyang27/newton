@@ -21,7 +21,15 @@ Everything runs in your browser. Your drawing never leaves your device.
 The page `app/inside.html` shows the network reading live.
 
 ## Results
-RESULTS_TABLE
+First choice right on 3,000 held-out simulated drawings per row, opened once after training ended:
+
+| Test | Neural network | Our older hand-built method | Closest picture of each law |
+|---|---|---|---|
+| Wobble from real pen strokes | **96.6%** | 86.9% | 68.3% |
+| Normal hand | **98.4%** | 94.8% | 78.1% |
+| Very shaky hand | **86.2%** | 79.3% | 67.3% |
+
+It turned away 598 of 600 scribbles that follow no law. Without the three flashes, the first row drops to 59.0%.
 
 Every score comes from simulated drawings, not from people. Details, counts and how to repeat each one: [numbers.md](numbers.md).
 

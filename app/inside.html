@@ -43,7 +43,7 @@
 
   <section>
     <h2>Why a line needs flashes</h2>
-    <p>A line shows where the ball goes, but not when. Several laws can leave the same line. With the line alone the network&rsquo;s first choice is right <b data-n="line">58.5%</b> of the time. With three flashes it is right <b data-n="first">95.8%</b> of the time.</p>
+    <p>A line shows where the ball goes, but not when. Several laws can leave the same line. With the line alone the network&rsquo;s first choice is right <b data-n="line">59%</b> of the time. With three flashes it is right <b data-n="first">96.6%</b> of the time.</p>
     <p>While you draw, the dots behind your line are 400 universes: 12 laws, with their details set differently in each. The network checks them ten times a second and drops the ones your line has ruled out.</p>
   </section>
 
@@ -52,16 +52,16 @@
     <p>Three methods read the same simulated drawings. We opened this test once, after training ended.</p>
     <figure class="bars" id="bars"></figure>
     <table class="numbers">
-      <caption>First choice right, out of <b data-n="n">720</b> simulated drawings in each test</caption>
+      <caption>First choice right, out of <b data-n="n">3,000</b> simulated drawings in each test</caption>
       <thead><tr><th scope="col">Test</th><th scope="col">Neural network</th><th scope="col">Our older method</th><th scope="col">Closest picture</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Wobble from real pens</th><td data-n="pen.network">95.8%</td><td data-n="pen.older">88.1%</td><td data-n="pen.closest">67.6%</td></tr>
-        <tr><th scope="row">Normal hand</th><td data-n="normal.network">98.3%</td><td data-n="normal.older">95.6%</td><td data-n="normal.closest">77.8%</td></tr>
-        <tr><th scope="row">Very shaky hand</th><td data-n="shaky.network">84.3%</td><td data-n="shaky.older">80.1%</td><td data-n="shaky.closest">67.6%</td></tr>
+        <tr><th scope="row">Wobble from real pens</th><td data-n="pen.network">96.6%</td><td data-n="pen.older">86.9%</td><td data-n="pen.closest">68.3%</td></tr>
+        <tr><th scope="row">Normal hand</th><td data-n="normal.network">98.4%</td><td data-n="normal.older">94.8%</td><td data-n="normal.closest">78.1%</td></tr>
+        <tr><th scope="row">Very shaky hand</th><td data-n="shaky.network">86.2%</td><td data-n="shaky.older">79.3%</td><td data-n="shaky.closest">67.3%</td></tr>
       </tbody>
     </table>
     <p>Guessing would be right 8.3% of the time. &ldquo;Closest picture&rdquo; keeps one picture of each law and picks the nearest.</p>
-    <p>It also knows when to stop. It turned away <b data-n="away">100</b> of <b data-n="awayN">100</b> scribbles that follow no law. When it named one law on the real-pen test, it was right <b data-n="named">98.6%</b> of the time. When two laws are close, it shows both and asks.</p>
+    <p>It also knows when to stop. It turned away <b data-n="away">598</b> of <b data-n="awayN">600</b> scribbles that follow no law. When it named one law on the real-pen test, it was right <b data-n="named">98.6%</b> of the time. When two laws are close, it shows both and asks.</p>
   </section>
 
   <section aria-labelledby="dotsHead">
@@ -79,12 +79,12 @@
   <section>
     <h2>The second look</h2>
     <p>Someone can draw the table drop perfectly and still believe that heavy things fall faster. One ball can&rsquo;t show that. So after a right drawing, Newton asks up to two more questions. It starts from how common each wrong idea was in published studies of college students, updates on what you drew, and picks the question most likely to catch something.</p>
-    <p>With simulated learners who hold a hidden wrong idea, its two questions caught <b data-n="ask.ours">94.7%</b>. Two random questions caught <b data-n="ask.random">85.6%</b>. The best fixed order caught just as many, so the choice of questions matters more than personalizing their order. How these ideas go together in one person is our assumption.</p>
+    <p>With simulated learners who hold a hidden wrong idea, its two questions caught <b data-n="ask.ours">94.7%</b>. Two random questions caught <b data-n="ask.random">86%</b>. The best fixed order caught just as many, so the choice of questions matters more than personalizing their order. How these ideas go together in one person is our assumption.</p>
   </section>
 
   <section>
     <h2>What we don&rsquo;t know yet</h2>
-    <p>Every score on this page comes from simulated drawings. We haven&rsquo;t yet measured how well Newton reads real people, or how much they learn. Very shaky lines are still hard, and when the network feels sure about one, it is wrong more often than it expects.</p>
+    <p>Every score on this page comes from simulated drawings. We haven&rsquo;t yet measured how well Newton reads real people, or how much they learn. Very shaky lines are still hard, and there the network is a little surer than it should be. A wide curve with evenly spaced flashes looks almost the same as our universe, so Newton usually takes it as ours.</p>
   </section>
 
   <section>
