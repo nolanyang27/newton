@@ -9,5 +9,5 @@ Facts used in the app or engine:
 | Free throw: line 15 ft (4.57 m) from the backboard, rim 10 ft (3.05 m) high, hoop center 4.19 m from the line | basketball world | Standard court dimensions |
 | Earth-Moon distance 384,400 km; Earth's gravity constant GM 3.986e14 m³/s² | Moon world | Standard values |
 | 22% of 135 students drew an arc that then falls straight down | Leaky Push note | McCloskey, Naive Theories of Motion: https://files.eric.ed.gov/fulltext/ED223417.pdf |
-| Daniel Santbech's 1561 picture of a projectile going straight, then down | Cartoon Cliff note | Linda Hall Library: https://www.lindahall.org/about/news/scientist-of-the-day/albert-of-saxony/ |
+| Daniel Santbech's 1561 picture of a projectile going straight, then down, drawn to simplify the calculation | Cartoon Cliff note | Linda Hall Library: https://www.lindahall.org/about/news/scientist-of-the-day/albert-of-saxony/ and Museum of the History of Science, Oxford: https://www.mhs.ox.ac.uk/geometry/cat37.html |
 | Galileo described the curve as two motions combined in about 1609 | Our Universe note | Museo Galileo: https://catalogue.museogalileo.it/multimedia/ParabolicTrajectoryProjectilesBis.html |

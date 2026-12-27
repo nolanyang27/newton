@@ -20,7 +20,7 @@
 
   const fresh = () => ({
     step: 'draw', ink: [], inking: false, line: null, shares: [], active: -1, hover: null, sample: null,
-    law: null, v: 0, read: null, drawn: false, attempts: [],
+    law: null, v: 0, read: null, drawn: false, attempts: [], rejected: new Set(), won: false, breaking: false, guess: null,
     world: 'basketball', results: {}, seen: new Set(), shown: null, dial: null, settled: false,
     since: 0, floodAt: -9, floodFrom: EDGE, check: false,
   });
@@ -76,8 +76,9 @@
   }
 
   function startDraw(again) {
-    const last = S.attempts[S.attempts.length - 1], hintFrom = S.law;
-    S.ghost = again && last ? last.stroke : null;
+    const hintFrom = S.law;
+    S.ghost = again ? S.line : null;
+    S.rejected = new Set();
     S.ink = []; S.inking = false; S.line = null; S.shares = []; S.active = -1; S.sample = null; S.read = null;
     const wrong = again && hintFrom && hintFrom.id !== OURS;
     text('drawAsk', again ? 'Draw it again' : 'Draw how the ball falls');
@@ -125,6 +126,16 @@
     flashChanged();
     go('flash');
   }
+  /** They say the law isn't what they meant: believe them, forget it, and let them fix the timing. */
+  function misread() {
+    S.rejected.add(S.law.id); S.attempts.pop();
+    setLaw(null);
+    S.active = -1;
+    flashChanged();
+    text('flashCount', '');
+    text('flashSay', 'Sorry, I misread you. Drag a flash to change the timing, or draw a new line.');
+    go('flash');
+  }
   function flashChanged() {
     const n = S.shares.length;
     text('flashCount', n < 3 ? `Tap your line where the ball is at flash ${n + 1}.` : 'Watch your ball. Drag a flash to change its timing.');
@@ -145,6 +156,8 @@
   function find() {
     if (S.shares.length < 3) return;
     const read = WL.infer({ stroke: S.line, flashes: beads() });
+    const [a, b] = read.top, close = (p) => p && p.pathOff < WL.TUNE.maxPath && p.flashOff < WL.TUNE.maxFlash;
+    if (read.status === 'law' && S.rejected.has(a.id) && close(b)) { read.status = 'pair'; read.pair = [a, b]; } // don't insist on a law they turned down
     S.read = read;
     if (read.status === 'law') return accept(read.law, read.v);
     if (read.status === 'pair') {
@@ -162,9 +175,9 @@
 
   /* ---------- 3. the law ---------- */
   function accept(law, v) {
-    S.drawn = true;
+    S.drawn = true; S.breaking = false;
     setLaw(law, v, S.line[S.line.length - 1]);
-    S.attempts.push({ stroke: S.line, flashes: beads(), lawId: law.id, kept: kept().length });
+    S.attempts.push({ stroke: S.line, flashes: beads(), lawId: law.id, kept: kept().length, v });
     showLaw();
   }
   function showLaw() {
@@ -172,14 +185,16 @@
     text('lawName', WL.NAMES[l.id]);
     text('ruleSide', WL.SIDEWAYS[l.sideways].text); text('ruleFall', WL.FALLING[l.falling].text);
     text('lawCompany', W.COMPANY[l.id] || '');
-    $('lawCompany').hidden = !W.COMPANY[l.id];
+    $('lawCompany').hidden = S.breaking || !W.COMPANY[l.id];
+    text('lawNote', S.breaking ? 'One rule switched' : 'You drew');
+    $('misread').hidden = $('live').hidden = S.breaking; $('guess').hidden = !S.breaking;
     go('law');
   }
 
   /* ---------- 4. worlds ---------- */
-  function enterWorlds() {
+  function enterWorlds(first) {
     for (const b of document.querySelectorAll('.world')) b.dataset.result = 'wait';
-    openWorld('basketball', true);
+    openWorld(first, true);
   }
   function openWorld(world, stepIn) {
     S.world = world; S.dial = null; S.seen.add(world);
@@ -190,7 +205,7 @@
     }
     buildDials(world);
     const left = WORLDS.filter((w) => !S.seen.has(w));
-    text('next', left.length ? `Next: the ${{ basketball: 'basketball shot', car: 'car', moon: 'Moon' }[left[0]]}` : S.drawn && S.law.id === OURS ? 'Finish' : S.law.id === OURS ? 'Now draw it' : 'Change your law');
+    text('next', left.length ? `Next: ${{ basketball: 'basketball', car: 'the car', moon: 'the Moon' }[left[0]]}` : S.drawn && S.law.id === OURS ? 'Finish' : S.law.id === OURS ? (S.won ? 'Finish' : 'Now draw it') : S.won ? 'Switch another rule' : 'Change your law');
     const same = S.law.id === OURS;
     $('showReal').parentElement.hidden = $('key').hidden = same;
     if (stepIn) go('worlds'); else { S.since = clock; measure(); }
@@ -210,7 +225,9 @@
     $('outcome').dataset.result = r.outcome;
     document.querySelector(`.world[data-world="${S.world}"]`).dataset.result = S.results[S.world].outcome; // the mark is always the standard test
     if (S.dial) return say(W.DIAL[S.world](r));
-    say(W.RESULT[S.world](S.law, r));
+    let [ask, line] = W.RESULT[S.world](S.law, r);
+    if (!S.drawn) line = line.replace('In your universe', 'In this universe'); // a switched rule isn't their idea
+    say([ask, S.world === 'moon' && S.guess ? `You said it would ${W.GUESS[S.guess]}${S.guess === r.kind ? ', and it did' : ''}. ${line}` : line]);
   }
 
   const DIALS = {
@@ -249,7 +266,8 @@
       return { t: Math.min(e, 12), over: e >= Math.min(end + 0.2, 7) };
     }
     const quick = result.days < 1, t = quick ? (e < 1.6 ? result.days * e / 1.6 : result.days + (e - 1.6) * 3.2) : e * 3.2;
-    return { t: Math.min(t, Math.max(real.days, result.days)), over: t >= result.days };
+    // After a crash both Moons stop, so the day label is true for both.
+    return { t: Math.min(t, result.kind === 'hit' ? result.days : Math.max(real.days, result.days)), over: t >= result.days };
   }
   function carAt(c, t) {
     const last = c.run[c.run.length - 1], p = WL.at(c.run.map((q) => ({ t: q.t, x: q.x, y: q.v })), t);
@@ -264,8 +282,8 @@
     const n = kept().length, right = S.law.id === OURS;
     text('changeAsk', right ? 'This one keeps all three' : `Kept ${n} of 3 worlds`);
     text('changeName', WL.NAMES[S.law.id]);
-    text('changeSay', right ? 'You found it by switching rules. Can you draw how a ball falls under it?' : hint(S.law));
-    text('changeDraw', right ? 'Now draw it' : 'Draw a new line');
+    text('changeSay', S.won ? 'One switched rule is enough to break it. Pick another and live in it.' : right ? 'You found it by switching rules. Can you draw how a ball falls under it?' : hint(S.law));
+    text('changeDraw', S.won ? 'Back to our universe' : right ? 'Now draw it' : 'Draw a new line');
     text('tally', 'Or switch a rule and watch the drop:');
     for (const [box, set, key] of [['pickSide', WL.SIDEWAYS, 'sideways'], ['pickFall', WL.FALLING, 'falling']]) {
       if (!$(box).children.length) for (const id of Object.keys(set)) {
@@ -279,7 +297,7 @@
   }
   function pickRule(key, id) {
     const law = WL.makeLaw(key === 'sideways' ? id : S.law.sideways, key === 'falling' ? id : S.law.falling, { hard: S.law.hard });
-    S.drawn = false;
+    S.drawn = false; S.guess = null;
     setLaw(law, DEFAULT_V[law.sideways], EDGE);
     S.since = clock;
     showChange();
@@ -289,7 +307,10 @@
   function win() {
     const list = $('attempts');
     list.textContent = '';
-    text('winAsk', S.attempts.length === 1 ? 'You drew our universe first time' : 'You drew our universe');
+    const first = S.attempts.length === 1 && !S.won;
+    S.won = true;
+    list.hidden = S.attempts.length === 1;
+    text('winMain', first ? 'Now break it' : 'Start over'); text('winOther', first ? 'Start over' : 'Try another law');
     S.check = false;
     for (const b of document.querySelectorAll('.answer[data-answer]')) { b.removeAttribute('aria-disabled'); delete b.dataset.right; }
     text('checkSay', '');
@@ -302,6 +323,17 @@
     }
     list.scrollLeft = list.scrollWidth;
   }
+  /** Someone who draws it right first time still gets to see a law fail: one rule switched, one guess, then the Moon. */
+  function breakIt() {
+    pickRule('sideways', 'fade');
+    S.breaking = true;
+    showLaw();
+  }
+  function home() { // back to the universe they drew
+    setLaw(ours, S.attempts[S.attempts.length - 1].v, EDGE); S.drawn = true;
+    win();
+  }
+  const restart = () => { S = Object.assign(fresh(), { since: clock }); startDraw(false); };
   function answer(button) {
     if (S.check) return;
     const ok = button.dataset.answer === 'same';
@@ -381,7 +413,10 @@
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.sample) { if (!S.sample) playSample(b.dataset.sample); }
-    else if (b.dataset.go === 'redraw') startDraw(S.attempts.length > 0 || S.step !== 'draw');
+    else if (b.id === 'changeDraw' && S.won) home();
+    else if (b.dataset.go === 'redraw') startDraw(true);
+    else if (b.dataset.go === 'misread') misread();
+    else if (b.dataset.guess) { S.guess = b.dataset.guess; enterWorlds('moon'); }
     else if (b.dataset.world) openWorld(b.dataset.world);
     else if (b.dataset.answer) answer(b);
   });
@@ -389,18 +424,18 @@
   $('pairA').onclick = () => accept(S.read.pair[0].law, S.read.pair[0].v);
   $('pairB').onclick = () => accept(S.read.pair[1].law, S.read.pair[1].v);
   $('moveFlashes').onclick = () => { S.active = -1; flashChanged(); go('flash'); };
-  $('live').onclick = enterWorlds;
-  $('changeLive').onclick = enterWorlds;
+  $('live').onclick = $('changeLive').onclick = () => { S.breaking = false; enterWorlds('basketball'); };
   $('again').onclick = () => startRun(S.shown);
   $('next').onclick = () => {
     settle();
     const left = WORLDS.filter((w) => !S.seen.has(w));
     if (left.length) return openWorld(left[0]);
     for (const w of WORLDS) document.querySelector(`.world[data-world="${w}"]`).dataset.result = S.results[w].outcome;
-    if (S.law.id === OURS && S.drawn) win(); else if (S.law.id === OURS) startDraw(true); else startChange();
+    if (S.law.id === OURS && S.won) home(); else if (S.law.id === OURS && S.drawn) win(); else if (S.law.id === OURS) startDraw(true); else startChange();
   };
-  $('restart').onclick = $('home').onclick = (e) => { e.preventDefault(); S = Object.assign(fresh(), { since: clock }); startDraw(false); };
-  $('explore').onclick = () => { S.check = false; pickRule('sideways', 'fade'); startChange(); };
+  $('home').onclick = (e) => { e.preventDefault(); restart(); };
+  const explore = () => { pickRule('sideways', 'fade'); startChange(); };
+  for (const id of ['winMain', 'winOther']) $(id).onclick = () => ({ 'Now break it': breakIt, 'Start over': restart, 'Try another law': explore })[$(id).textContent]();
   document.querySelector('.worlds').addEventListener('keydown', (e) => {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!d) return;
@@ -446,7 +481,7 @@
         s.cars = r.cars.map((c) => carAt(c, t)); s.realCars = showReal ? real.cars.map((c) => carAt(c, t)) : null;
       } else {
         s.run = r.run; s.ball = WL.at(r.run, t); s.real = showReal ? real.run : null;
-        if (S.world === 'moon') { s.label = r.kind === 'hit' ? Math.min(t, r.days) : t; }
+        if (S.world === 'moon') { s.label = t; }
       }
     }
     return s;

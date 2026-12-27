@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wrong Law: live in the universe you just drew</title>
 <meta name="description" content="Draw how a ball falls off a table. Wrong Law works out which law of motion your drawing implies, then runs a world on it.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Wrong Law: live in the universe you just drew">
+<meta property="og:description" content="Draw how a ball falls. Then live in a universe where you&rsquo;re right.">
+<meta property="og:image" content="preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 10h11q12 2 14 18' fill='none' stroke='%2316264a' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='8' r='5' fill='%23c9200a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -49,7 +54,7 @@
 
   <div class="step" data-step="pair" hidden>
     <h2 class="ask" tabindex="-1">Which ball is yours?</h2>
-    <p class="say">Your drawing fits two laws about equally well. Pick the ball that moves the way you meant.</p>
+    <p class="say">These two laws come closest to your drawing. Pick the ball that moves the way you meant.</p>
     <button class="answer" type="button" id="pairA"></button>
     <button class="answer" type="button" id="pairB"></button>
     <div class="actions"><button class="quiet" type="button" data-go="redraw">Neither, draw again</button></div>
@@ -76,7 +81,13 @@
     </div>
     <div class="actions">
       <button class="primary" type="button" id="live">Live in it</button>
-      <button class="quiet" type="button" data-go="redraw">That&rsquo;s not what I meant</button>
+      <button class="quiet" type="button" data-go="misread" id="misread">That&rsquo;s not what I meant</button>
+    </div>
+    <div class="check" id="guess" hidden>
+      <p class="say"><strong>Before you look:</strong> what will the Moon do now?</p>
+      <button class="answer" type="button" data-guess="orbit">Keep circling</button>
+      <button class="answer" type="button" data-guess="hit">Fall to Earth</button>
+      <button class="answer" type="button" data-guess="left">Fly away</button>
     </div>
   </div>
 
@@ -105,7 +116,7 @@
     <p class="say" id="changeSay"></p>
     <div class="actions">
       <button class="primary" type="button" data-go="redraw" id="changeDraw">Draw a new line</button>
-      <button class="quiet" type="button" id="changeLive">Live in this one</button>
+      <button class="quiet" type="button" id="changeLive">Live in it</button>
     </div>
     <p class="note" id="tally" role="status"></p>
     <div class="rulepick" id="rulepick">
@@ -116,7 +127,7 @@
 
   <div class="step" data-step="win" hidden>
     <h2 class="ask" tabindex="-1" id="winAsk">You drew our universe</h2>
-    <p class="say">Motion keeps going. Weight keeps adding speed. Both happen at once. That one law runs the ball, the car and the Moon.</p>
+    <p class="say" id="winSay">Motion keeps going. Weight keeps adding speed. Both happen at once. That one law runs the ball, the car and the Moon.</p>
     <ul class="attempts" id="attempts" aria-label="Every line you drew"></ul>
     <div class="check" id="check">
       <p class="say"><strong>One last question.</strong> Two balls leave the table at the same moment. A just drops. B is rolling fast. Which lands first?</p>
@@ -126,8 +137,8 @@
       <p class="say" id="checkSay" role="status"></p>
     </div>
     <div class="actions">
-      <button class="primary" type="button" id="restart">Start over</button>
-      <button class="quiet" type="button" id="explore">Try another law</button>
+      <button class="primary" type="button" id="winMain">Start over</button>
+      <button class="quiet" type="button" id="winOther">Try another law</button>
     </div>
   </div>
 

@@ -63,7 +63,7 @@ const tests = {
     await t.until('win'); await page.waitForTimeout(900); await t.snap('9-win');
     assert.equal(await page.locator('.attempts li').count(), 2);
     await page.click('[data-answer="same"]'); await page.waitForTimeout(900); await t.snap('9-answer');
-    await page.click('#restart'); await t.until('draw');
+    await page.click('#winMain'); await t.until('draw');
     assert.deepEqual(t.log.errors, []);
     assert.ok(t.log.requests.every((u) => u.startsWith('file:') || u.startsWith('data:')), 'something left the device');
     await t.close();
@@ -80,6 +80,32 @@ const tests = {
     await t.drawLaw('keep-accel', 1.4); await t.until('law'); await page.click('#live'); for (let i = 0; i < 3; i++) await page.click('#next');
     await t.until('win'); assert.deepEqual(t.log.errors, []); await t.close();
   },
+  async 'a right first drawing goes on to break our universe'(b, size) {
+    const t = await open(b, size), { page } = t;
+    await t.drawLaw('keep-accel', 2); await t.until('law'); await page.click('#live'); for (let i = 0; i < 3; i++) await page.click('#next');
+    await t.until('win'); await page.waitForTimeout(200); await t.snap('b-first-win');
+    assert.equal(await page.textContent('#winMain'), 'Now break it');
+    await page.click('#winMain'); await t.until('law'); await page.waitForTimeout(1500); await t.snap('b-break');
+    assert.equal(await t.heading(), 'The Leaky Push');
+    assert.equal(await page.locator('[data-go="misread"]').isVisible(), false);
+    await page.click('[data-guess="left"]'); await t.result('moon'); await page.waitForTimeout(700); await t.snap('b-moon');
+    assert.match(await page.textContent('#outSay'), /You said it would fly away/);
+    for (let i = 0; i < 3; i++) await page.click('#next');
+    await t.until('change'); await t.snap('b-change'); assert.equal(await page.textContent('#changeDraw'), 'Back to our universe');
+    await page.check('input[name="falling"][value="steady"]'); await page.click('#changeLive'); await t.until('worlds'); for (let i = 0; i < 3; i++) await page.click('#next');
+    await page.click('#changeDraw'); await t.until('win'); assert.equal(await t.heading(), 'You drew our universe');
+    assert.equal(await page.textContent('#winMain'), 'Start over'); await page.click('#winMain'); await t.until('draw');
+    assert.equal(await t.heading(), 'Draw how the ball falls'); assert.deepEqual(t.log.errors, []); await t.close();
+  },
+  async 'a law they reject is dropped, and nobody corrects them'(b, size) {
+    const t = await open(b, size), { page } = t;
+    await t.drawLaw('quit-accel', 0); await t.until('law'); await page.click('[data-go="misread"]'); await t.until('flash');
+    assert.match(await page.textContent('#flashSay'), /misread/); await t.snap('m-misread');
+    await page.click('#find'); await t.until('pair'); await page.click('#panel > [data-step="pair"] [data-go="redraw"]'); await t.until('draw');
+    assert.doesNotMatch(await page.textContent('#drawSay'), /What/);
+    await t.drawLaw('keep-accel', 2); await t.until('law'); await page.click('#live'); for (let i = 0; i < 3; i++) await page.click('#next');
+    await t.until('win'); assert.equal(await page.locator('.attempts li').count(), 1); assert.deepEqual(t.log.errors, []); await t.close();
+  },
   async 'a drawing between two laws asks which ball is yours'(b, size) {
     const t = await open(b, size), { page } = t, a = drop('quit-accel', 0), c = drop('quit-steady', 0);
     let seen = false;
@@ -88,7 +114,7 @@ const tests = {
       for (let i = 0; i < 3; i++) await t.tap({ x: 0, y: a.flashes[i].y * k + c.flashes[i].y * (1 - k) });
       await page.click('#find'); await page.waitForTimeout(50);
       if (await t.step() === 'pair') { seen = true; await page.waitForTimeout(700); await t.snap('p-pair'); await page.click('#pairA'); await t.until('law'); }
-      else await page.click(`#panel > [data-step="${await t.step()}"] [data-go="redraw"]`);
+      else { if (await t.step() === 'law') await page.click('#misread'); await page.click(`#panel > [data-step="${await t.step()}"] [data-go="redraw"]`); }
     }
     assert.ok(seen); assert.deepEqual(t.log.errors, []); await t.close();
   },

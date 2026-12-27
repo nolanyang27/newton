@@ -7,7 +7,7 @@
   // Who thought so before. Each line has a source in CREDITS-product.md.
   const COMPANY = {
     'keep-accel': 'Galileo worked this out around 1609: sideways motion and falling, both at once.',
-    'fade-wait': 'You have old company. Daniel Santbech drew cannonballs flying this way in 1561.',
+    'fade-wait': 'Daniel Santbech drew cannonballs this way in 1561. He knew better, but it made the sums easier.',
     'fade-accel': 'You have company. In one study of 135 students, about 22% drew a curve that ends straight down.',
   };
 
@@ -60,6 +60,8 @@
     moon: (r) => r.kind === 'hit' ? [`Hits Earth in ${span(r.days)}`, 'Can any speed keep it up?'] : r.kind === 'still' ? ['The Moon hangs still', 'Does any speed get it moving?'] : r.kind === 'left' || r.kind === 'drift' ? ['The Moon leaves', 'Try another speed.'] : r.outcome === 'kept' ? ['The Moon stays up', 'A steady circle.'] : ['A stretched orbit', 'It still comes back around.'],
   };
 
+  const GUESS = { orbit: 'keep circling', hit: 'fall to Earth', left: 'fly away' };
+
   // A question about their own evidence, never the answer.
   const HINT = {
     quit: 'Your ball lost its sideways motion at the edge. What took it away?',
@@ -83,6 +85,6 @@
     input: 'I need a line to the floor and three flashes.',
   };
 
-  root.WLWords = { START, RESULT, DIAL, HINT, PROBLEM, UNKNOWN, COMPANY };
+  root.WLWords = { START, RESULT, DIAL, HINT, PROBLEM, UNKNOWN, COMPANY, GUESS };
 })(typeof window !== 'undefined' ? window : globalThis);
 if (typeof module === 'object' && module.exports) module.exports = globalThis.WLWords;

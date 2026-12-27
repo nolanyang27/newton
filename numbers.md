@@ -46,9 +46,9 @@ Same final set, normal hand, same engine with the three flashes removed: 95.0% f
 ## The app
 | Number | Value |
 |---|---|
-| Automated checks | 34 engine tests; 28 browser runs (10 scenarios, laptop and phone, two of them at 6 screen sizes) |
+| Automated checks | 34 engine tests; 32 browser runs (12 scenarios, laptop and phone, two of them at 6 screen sizes) |
 | Time to read a drawing | 3 ms on our test machine (a 4-core cloud server, not a phone) |
-| Total page size, everything | 124 KB uncompressed, 7 files, no libraries |
+| Total page size, everything | 128 KB uncompressed, 7 files, no libraries |
 | Network requests after load | 0 |
 
 ## What went wrong while building (real, for "Challenges")
