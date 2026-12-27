@@ -290,7 +290,7 @@
     list.textContent = '';
     text('winAsk', S.attempts.length === 1 ? 'You drew our universe first time' : 'You drew our universe');
     S.check = false;
-    for (const b of document.querySelectorAll('.answer[data-answer]')) { b.disabled = false; delete b.dataset.right; }
+    for (const b of document.querySelectorAll('.answer[data-answer]')) { b.removeAttribute('aria-disabled'); delete b.dataset.right; }
     text('checkSay', '');
     go('win');
     for (const a of S.attempts) {
@@ -302,11 +302,13 @@
     list.scrollLeft = list.scrollWidth;
   }
   function answer(button) {
+    if (S.check) return;
     const ok = button.dataset.answer === 'same';
-    for (const b of document.querySelectorAll('.answer[data-answer]')) { b.disabled = true; if (b.dataset.answer === 'same') b.dataset.right = 'true'; }
+    for (const b of document.querySelectorAll('.answer[data-answer]')) { b.setAttribute('aria-disabled', 'true'); if (b.dataset.answer === 'same') b.dataset.right = 'true'; }
     if (!ok) button.dataset.right = 'false';
     S.check = true; S.since = clock;
     text('checkSay', `${ok ? 'Right.' : 'They land together.'} Weight adds the same falling speed to both. Rolling only changes how far each one goes.`);
+    $('checkSay').scrollIntoView({ block: 'nearest' });
   }
 
   /* ---------- pointer and keyboard ---------- */

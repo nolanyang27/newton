@@ -1,13 +1,15 @@
 /* node tests/score.js dev|final [perLaw]
    dev is for tuning. final is the held-out set: run once, on frozen code. */
-const WL = require('../app/engine.js');
+const LIVE = require('../app/engine.js');
 const { makeSet, nonsense } = require('./hand.js');
 const { nearestTemplate } = require('./baseline.js');
+// The first version of the engine is kept, and is scored on exactly the same drawings.
+const VERSIONS = { 'engine-v1': require('./engine-v1.js'), engine: LIVE };
 const SEEDS = { dev: 1000, final: 777001 };
 const which = process.argv[2] || 'dev', per = Number(process.argv[3] || (which === 'final' ? 250 : 100));
 const pct = (a, b) => `${(100 * a / b).toFixed(1)}% (${a}/${b})`;
 
-for (const hand of ['normal', 'shaky']) {
+for (const [version, WL] of Object.entries(VERSIONS)) for (const hand of ['normal', 'shaky']) {
   const set = makeSet(SEEDS[which] + (hand === 'shaky' ? 1 : 0), per, hand), N = set.length;
   const c = { law: 0, right: 0, pair: 0, pairHas: 0, unknown: 0, top: 0, lineTop: 0, base: 0, baseLine: 0, ours: 0, oursN: 0, falseOurs: 0 };
   const perLaw = {}, mix = {};
@@ -27,7 +29,7 @@ for (const hand of ['normal', 'shaky']) {
     if (nearestTemplate(d) === d.id) c.base++;
     if (nearestTemplate(d, false) === d.id) c.baseLine++;
   }
-  console.log(`\n== ${which}, ${hand} hand, ${N} simulated drawings, ${per} per law`);
+  console.log(`\n== ${version}, ${which} set, ${hand} hand, ${N} simulated drawings, ${per} per law`);
   console.log(`engine, first choice right        ${pct(c.top, N)}`);
   console.log(`engine answers                    ${pct(c.law, N)}`);
   console.log(`right when it answers             ${pct(c.right, c.law)}`);
@@ -42,5 +44,5 @@ for (const hand of ['normal', 'shaky']) {
   console.log(`time per drawing                  ${ms.toFixed(1)} ms`);
   if (process.argv.includes('-v')) { console.table(perLaw); console.log(Object.entries(mix).sort((a, b) => b[1] - a[1]).slice(0, 12)); }
 }
-const bad = nonsense(SEEDS[which] + 2, 200), forced = bad.filter((d) => WL.infer(d).status !== 'unknown');
+const bad = nonsense(SEEDS[which] + 2, 200), forced = bad.filter((d) => LIVE.infer(d).status !== 'unknown');
 console.log(`\nlines that follow no law, turned away  ${pct(200 - forced.length, 200)}`, forced.reduce((m, d) => (m[d.kind] = (m[d.kind] || 0) + 1, m), {}));

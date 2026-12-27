@@ -6,9 +6,9 @@
 
   // Who thought so before. Each line has a source in CREDITS-product.md.
   const COMPANY = {
-    'keep-accel': 'Galileo found this curve in the early 1600s by rolling balls off a table.',
+    'keep-accel': 'Galileo worked this out around 1609: sideways motion and falling, both at once.',
     'fade-wait': 'You have old company. Daniel Santbech drew cannonballs flying this way in 1561.',
-    'fade-accel': 'You have company. In one study, about 22% of 135 students drew a path that ends straight down.',
+    'fade-accel': 'You have company. In one study of 135 students, about 22% drew a curve that ends straight down.',
   };
 
   const START = {
