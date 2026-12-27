@@ -31,6 +31,8 @@ It turned away 598 of 600 scribbles that follow no law. Without the three flashe
 
 Every score comes from simulated drawings, not from people. Details, counts and how to repeat each one: [numbers.md](numbers.md).
 
+How we plan to test it with students, with sample sizes and stop rules: [classroom-trial-plan.md](classroom-trial-plan.md). None of it has run yet.
+
 ## Run and check it
 ```
 npm start                          # serves the app at http://localhost:8080
