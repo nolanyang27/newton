@@ -113,4 +113,4 @@ function isOdd({ stroke }) {
 }
 function nothing(r, doodles) { let d; do d = drawNothing(r, doodles); while (!isOdd(d)); return d; }
 
-module.exports = { loadPen, loadDoodles, randomLaw, randomHand, draw, nothing, rng };
+module.exports = { loadPen, loadDoodles, randomLaw, randomHand, disturb, draw, nothing, rng };
