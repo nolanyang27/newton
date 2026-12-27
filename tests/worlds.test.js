@@ -141,3 +141,29 @@ test('runs never contain broken numbers', () => {
       assert.ok(Object.values(p).every((v) => typeof v !== 'number' || Number.isFinite(v)), id);
   }
 });
+
+test('moon: a Moon that hangs still has not kept its orbit', () => {
+  for (const id of ['quit-steady', 'fade-steady']) {
+    const r = WL.moon(law(...id.split('-')));
+    assert.equal(r.kind, 'still', id);
+    assert.equal(r.outcome, 'broken', id);
+    assert.ok(r.turned < 5, id);
+  }
+  near(WL.moon(law('keep', 'accel')).turned, 360, 2);
+});
+
+test('basketball: a made shot reports when it crosses the rim', () => {
+  const r = WL.basketball(law('keep', 'accel'));
+  near(WL.at(r.run, r.made).y, 3.05, 0.01);
+  assert.equal(WL.basketball(law('quit', 'accel')).made, null);
+});
+
+test('every law gets a true sentence in every world', () => {
+  const W = require('../app/words.js');
+  for (const id of WL.LAWS) for (const w of ['basketball', 'car', 'moon']) {
+    const l = law(...id.split('-')), r = WL[w](l), [ask, line] = W.RESULT[w](l, r);
+    assert.ok(ask && line && !/undefined|NaN/.test(ask + line), `${id} ${w}`);
+    if (w === 'moon') assert.equal(/comes back around|stays up/.test(ask), r.outcome === 'kept', `${id}: ${ask}`);
+    if (w === 'basketball') assert.equal(ask === 'It goes in', r.outcome === 'kept', id);
+  }
+});

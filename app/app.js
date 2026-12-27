@@ -240,7 +240,7 @@
   function worldTime(world, result, real, e) {
     if (calm) e = 1e9;
     if (world === 'basketball') {
-      const out = result.run.find((p) => p.x > 7.2 || p.y > 6.6), end = out ? out.t : result.run[result.run.length - 1].t;
+      const out = result.run.find((p) => p.x > 7.2 || p.y > 6.6), end = result.made !== null ? result.made + 0.2 : out ? out.t : result.run[result.run.length - 1].t;
       const t = e * 0.75;
       return { t: Math.min(t, 6), over: t >= end };
     }
@@ -262,7 +262,8 @@
   }
   function showChange() {
     const n = kept().length, right = S.law.id === OURS;
-    text('changeAsk', right ? 'This one keeps all three' : `${WL.NAMES[S.law.id]} kept ${n} of 3 worlds`);
+    text('changeAsk', right ? 'This one keeps all three' : `Kept ${n} of 3 worlds`);
+    text('changeName', WL.NAMES[S.law.id]);
     text('changeSay', right ? 'You found it by switching rules. Can you draw how a ball falls under it?' : hint(S.law));
     text('changeDraw', right ? 'Now draw it' : 'Draw a new line');
     text('tally', 'Or switch a rule and watch the drop:');
@@ -445,7 +446,7 @@
         s.cars = r.cars.map((c) => carAt(c, t)); s.realCars = showReal ? real.cars.map((c) => carAt(c, t)) : null;
       } else {
         s.run = r.run; s.ball = WL.at(r.run, t); s.real = showReal ? real.run : null;
-        if (S.world === 'moon') { s.label = t; }
+        if (S.world === 'moon') { s.label = r.kind === 'hit' ? Math.min(t, r.days) : t; }
       }
     }
     return s;

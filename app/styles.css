@@ -93,7 +93,8 @@ button { cursor: pointer; }
   font-weight: 600;
   text-align: left;
 }
-.quiet { font-size: 1rem; }
+.primary { white-space: nowrap; }
+.quiet { font-size: 1rem; line-height: 1.2; }
 .primary { background: var(--button); min-height: 3.375rem; padding: 0.6rem 1.6rem; font-size: 1.25rem; font-weight: 700; }
 .primary:active, .quiet:active, .chip:active, .answer:active { transform: translateY(2px); }
 .quiet { border-color: transparent; padding-inline: 0.25rem; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
@@ -102,7 +103,7 @@ button { cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: default; }
 /* If a screen is too short for the words, the buttons stay and the words scroll. */
 .actions {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.75rem; width: 100%;
+  display: flex; align-items: center; gap: 0.75rem; width: 100%;
   position: sticky; bottom: -0.5rem; z-index: 1; padding: 0.4rem 0 0.7rem; margin-block: -0.4rem -0.7rem; background: var(--sky);
 }
 .samples { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -157,8 +158,8 @@ input[type="range"]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-ra
 .check { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .check > .say, .check > .answer:last-of-type { grid-column: 1 / -1; }
 .check > .answer { font-size: 1rem; padding-inline: 0.8rem; }
-.check > .answer:disabled { opacity: 1; }
-.check > .answer:disabled:not([data-right]) { display: none; }
+.check > .answer[aria-disabled="true"] { cursor: default; }
+.check > .answer[aria-disabled="true"]:not([data-right]) { display: none; }
 .check > .answer[data-right] { grid-column: 1 / -1; }
 .answer { width: 100%; }
 .answer[data-right="true"] { background: var(--ink); color: var(--paper); }
@@ -198,6 +199,14 @@ input[type="range"]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-ra
   .attempts { flex-wrap: nowrap; overflow-x: auto; width: 100%; }
   .attempts li { flex: none; width: 6.5rem; }
   .attempts canvas { width: 6.5rem; height: 4.875rem; }
+}
+
+@media (max-width: 760px) and (max-height: 700px) {
+  .step { gap: 0.6rem; }
+  .ask { font-size: 1.75rem; }
+  .law-name { font-size: 2rem; }
+  .law, .rules { gap: 0.5rem; }
+  .rule-text { font-size: 1.125rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

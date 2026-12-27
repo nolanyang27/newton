@@ -116,13 +116,14 @@
     const a = angle * Math.PI / 180, vx = speed * Math.cos(a), vy = speed * Math.sin(a);
     const pos = (t) => ({ t, x: g.release.x + vx * push(law, t), y: g.release.y + vy * push(law, t) - G * weight(law, t) });
     const run = [pos(0)];
-    let kind = 'never', miss = null, top = g.release.y;
+    let kind = 'never', miss = null, made = null, top = g.release.y;
     for (let i = 1; i <= 1200; i++) {
       const p = pos(i / 100), q = run[run.length - 1];
       top = Math.max(top, p.y);
       if (q.y > g.hoop.y && p.y <= g.hoop.y && miss === null) {
         const k = (q.y - g.hoop.y) / (q.y - p.y), x = q.x + (p.x - q.x) * k;
         miss = x - g.hoop.x;
+        if (Math.abs(miss) <= g.clean) made = q.t + (p.t - q.t) * k;
       }
       const face = g.board.x - g.r;
       if (q.x < face && p.x >= face) {
@@ -141,7 +142,7 @@
     if (miss !== null && Math.abs(miss) <= g.clean) kind = 'in';
     else if (miss !== null && Math.abs(miss) <= g.hoop.r + g.r) kind = 'rim';
     else if (kind === 'floor') kind = end.x < g.hoop.x ? 'short' : 'long';
-    return { world: 'basketball', run, kind, miss, top, landX: end.x, seconds: end.t, angle, speed, outcome: kind === 'in' ? 'kept' : 'broken' };
+    return { world: 'basketball', run, kind, miss, made, top, landX: end.x, seconds: end.t, angle, speed, outcome: kind === 'in' ? 'kept' : 'broken' };
   }
 
   function car(law, opts = {}) {
@@ -174,7 +175,7 @@
   function moon(law, opts = {}) {
     const g = GEO.moon, v0 = g.v * (opts.speed ?? 1), day = 86400;
     const pull = (px, py) => { const d = Math.hypot(px, py) ** 3; return [-g.mu * px / d, -g.mu * py / d]; };
-    let t = 0, sx = 0, sy = 0, ux = 0, uy = 0, kind = 'orbit', farthest = 1, nearest = 1;
+    let t = 0, sx = 0, sy = 0, ux = 0, uy = 0, kind = 'orbit', farthest = 1, nearest = 1, turned = 0;
     const X = (dx) => g.R + dx, Y = (time, dy) => v0 * push(law, time) + dy;
     const run = [{ t: 0, x: 1, y: 0 }];
     // One Runge-Kutta step for weight's part; the push is exact.
@@ -198,6 +199,7 @@
       [sx, sy, ux, uy] = step(h);
       t = t + h >= law.wait && t < law.wait ? law.wait : t + h;
       const nx = X(sx) / g.R, ny = Y(t, sy) / g.R, d = Math.hypot(nx, ny);
+      turned += Math.atan2(px * ny - py * nx, px * nx + py * ny) * 180 / Math.PI;
       farthest = Math.max(farthest, d); nearest = Math.min(nearest, d);
       const last = run[run.length - 1];
       if (Math.hypot(nx - last.x, ny - last.y) > 0.008) run.push({ t: t / day, x: nx, y: ny });
@@ -207,9 +209,10 @@
     if (kind === 'orbit') {
       run.push({ t: t / day, x: X(sx) / g.R, y: Y(t, sy) / g.R });
       if (farthest > 1.5) kind = 'drift';
+      else if (Math.abs(turned) < 5) kind = 'still';
     }
-    const kept = kind === 'orbit' && farthest < 1.05 && nearest > 0.95;
-    return { world: 'moon', run, kind, days: t / day, farthest, nearest, outcome: kept ? 'kept' : 'broken' };
+    const kept = kind === 'orbit' && turned > 300 && farthest < 1.05 && nearest > 0.95;
+    return { world: 'moon', run, kind, days: t / day, farthest, nearest, turned, outcome: kept ? 'kept' : 'broken' };
   }
 
   /* ---------- Lines ---------- */

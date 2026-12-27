@@ -45,6 +45,7 @@
       if (r.kind === 'hit') return [`The Moon hits Earth in ${span(r.days)}`, s === 'quit'
         ? 'In your universe, motion ends when nothing carries it. Nothing carries the Moon.'
         : 'In your universe, motion gets used up. The real Moon has kept moving for over four billion years.'];
+      if (r.kind === 'still') return ['The Moon hangs still', 'In your universe, its motion ended and Earth\u2019s pull barely moves it. The real Moon laps Earth every 27 days.'];
       if (s === 'grow') return [`The Moon is gone in ${span(r.days)}`, 'In your universe, something keeps pushing, so it shot away.'];
       return ['The Moon drifts away', 'In your universe, a pull only sets a speed. Earth\u2019s pull out there is tiny, so the Moon\u2019s path barely bends.'];
     },
@@ -56,7 +57,7 @@
       : [{ short: 'Short', long: 'Long', rim: 'Off the rim', board: 'Off the board', never: 'Still flying' }[r.kind] || 'Missed', 'Change the aim and it shoots again.'],
     car: (r) => { const [a, b] = r.cars; const s = (c) => c.stop === null ? 'never stopped' : `stopped at ${m(c.stop)}`;
       return r.outcome === 'kept' ? RESULT.car({ sideways: 'keep' }, r) : [`30 mph ${s(a)}, 60 mph ${s(b)}`, 'Can one set of brakes reach both marks?']; },
-    moon: (r) => r.kind === 'hit' ? [`Hits Earth in ${span(r.days)}`, 'Can any speed keep it up?'] : r.kind === 'left' || r.kind === 'drift' ? ['The Moon leaves', 'Try another speed.'] : r.outcome === 'kept' ? ['The Moon stays up', 'A steady circle.'] : ['A stretched orbit', 'It still comes back around.'],
+    moon: (r) => r.kind === 'hit' ? [`Hits Earth in ${span(r.days)}`, 'Can any speed keep it up?'] : r.kind === 'still' ? ['The Moon hangs still', 'Does any speed get it moving?'] : r.kind === 'left' || r.kind === 'drift' ? ['The Moon leaves', 'Try another speed.'] : r.outcome === 'kept' ? ['The Moon stays up', 'A steady circle.'] : ['A stretched orbit', 'It still comes back around.'],
   };
 
   // A question about their own evidence, never the answer.

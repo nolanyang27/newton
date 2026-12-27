@@ -40,12 +40,13 @@ Same final set, normal hand, same engine with the three flashes removed: 95.0% f
 | Laws that keep all three worlds | 1 of 12, ours | tests/worlds.test.js |
 | Car under our law | 13.7 m and 55.0 m; Highway Code 14 m and 55 m; four times the road for twice the speed | same |
 | Moon under our law | one lap in 27.45 days (real: 27.3) | same |
-| Moon when motion runs out | hits Earth after 4.8 days | same |
+| Moon when motion runs out and weight adds speed | hits Earth after 4.8 days | same |
+| Moon when motion ends and weight only sets a speed | hangs still (2 laws) | same |
 
 ## The app
 | Number | Value |
 |---|---|
-| Automated checks | 31 engine tests; 28 browser runs (10 scenarios, laptop and phone, two of them at 6 screen sizes) |
+| Automated checks | 34 engine tests; 28 browser runs (10 scenarios, laptop and phone, two of them at 6 screen sizes) |
 | Time to read a drawing | 3 ms on our test machine (a 4-core cloud server, not a phone) |
 | Total page size, everything | 124 KB uncompressed, 7 files, no libraries |
 | Network requests after load | 0 |
@@ -55,3 +56,4 @@ Same final set, normal hand, same engine with the three flashes removed: 95.0% f
 2. **Shaky hands made it overconfident.** The first version treated every hand as equally steady, and every misplaced tap the same. When it named a law for a very shaky drawing, it was right 81.2% of the time. Now it weighs how shaky the whole drawing is, and knows a tap can be early or late along the ball's path. 86.4%, by asking or abstaining more often.
 3. **Loops were forced into a law.** On the tuning set the first version accepted 40 of 200 lines that follow no law. A check for lines that turn back on themselves cut that to 8 of 200 there, and 7 of 200 on the final set.
 4. **On phones, close taps grabbed the last flash instead of placing the next one.** Taps within 30 pixels of a flash moved it, and a straight drop on a phone puts flashes that close. A browser test at phone size caught it. The first three taps now always place a flash.
+5. **The app said a motionless Moon was in orbit.** Under two laws the Moon stops and barely falls. The check only asked whether it stayed the right distance from Earth, so standing still passed. A review of all 12 laws in all three worlds caught it. The check now also needs a full lap, and those two laws went from 1 of 3 worlds kept to 0 of 3.

@@ -50,7 +50,7 @@ const tests = {
       await page.click('#next');
     }
     await t.until('change'); await page.waitForTimeout(1500); await t.snap('5-change');
-    assert.match(await t.heading(), /kept 0 of 3/);
+    assert.match(await t.heading(), /Kept 0 of 3/);
     await page.click('#changeDraw'); await t.until('draw'); await t.snap('6-redraw');
     await t.drawLaw('keep-accel', 2); await t.until('law'); await page.waitForTimeout(1800);
     assert.equal(await t.heading(), 'Our Universe'); await t.snap('7-ours');
