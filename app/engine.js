@@ -67,7 +67,13 @@
   Object.assign(NAMES, { 'keep-accel-carry': 'Left Behind', 'keep-accel-heavy': 'Heavy First', 'keep-accel-curl': 'The Curveball', 'keep-accel-out': 'The Fling' });
 
   /** tau: seconds the push lasts (fade) or takes to double (grow). hard: runs out all at once.
-      wait: seconds before weight acts. even: after the wait, falls at one speed. */
+      wait: seconds before weight acts. even: after the wait, falls at one speed.
+      Four more numbers fill the space between the 12 named laws:
+      order: distance fallen grows like time to this power. 2 is ours: weight adds speed. 1 is Aristotle's: weight sets a speed.
+      drop:  how suddenly the push runs out. 1 fades away, larger is more sudden, hard is all at once.
+      lasts: a push that lasts a set time (0), a set distance (-1), or longer for a faster ball (1).
+      hold:  a faster ball falls more slowly, by its speed to this power. 0 is ours.
+      The last two compare with `speed`, the speed of the ball that was drawn. */
   function makeLaw(sideways, falling, extra = {}) {
     return {
       id: `${sideways}-${falling}`, sideways, falling,
@@ -75,51 +81,66 @@
       hard: sideways === 'fade' && Boolean(extra.hard),
       wait: falling === 'wait' ? (extra.wait ?? 0.2) : 0,
       even: falling === 'steady' || (falling === 'wait' && Boolean(extra.even)),
+      order: extra.order ?? (falling === 'steady' || (falling === 'wait' && extra.even) ? 1 : 2),
+      drop: extra.drop ?? 1, lasts: extra.lasts ?? 0, hold: extra.hold ?? 0, speed: extra.speed ?? 0,
       hidden: null,
     };
   }
   const hide = (law, rule, amount) => ({ ...law, id: `${law.sideways}-${law.falling}-${rule}`, rule, hidden: { [rule]: amount } });
-  /** How much harder weight acts on this mass than on the table ball. */
-  const pull = (law, mass) => law.hidden && law.hidden.heavy ? (mass / MASS.table) ** law.hidden.heavy : 1;
+  /** How many times slower the fall runs for a ball going at v. */
+  const held = (law, v) => law.hold && law.speed && v ? (v / law.speed) ** law.hold : 1;
+  /** How much harder weight acts on this mass, at this speed, than on the table ball. */
+  const pull = (law, mass, v) => (law.hidden && law.hidden.heavy ? (mass / MASS.table) ** law.hidden.heavy : 1) / held(law, v) ** law.order;
+  const waits = (law, v) => law.wait * held(law, v);
+  const tauAt = (law, v) => law.lasts && law.speed && v ? law.tau * (v / law.speed) ** law.lasts : law.tau;
 
-  function push(law, t) {
-    switch (law.sideways) {
-      case 'keep': return t;
-      case 'fade': return law.hard ? Math.min(t, law.tau) : law.tau * (1 - Math.exp(-t / law.tau));
-      case 'grow': return t + t * t / (2 * law.tau);
-      default: return 0;
-    }
+  /** Area under exp(-s^k) from 0 to z: how far a push that fades with this suddenness gets. */
+  function faded(z, k) {
+    const end = Math.min(z, 34 ** (1 / k)), n = 24, h = end / n;
+    let sum = 1 + Math.exp(-(end ** k));
+    for (let i = 1; i < n; i++) sum += (i % 2 ? 4 : 2) * Math.exp(-((i * h) ** k));
+    return end > 0 ? sum * h / 3 : 0;
   }
-  function pushRate(law, t) { // speed left, as a share of the starting speed
-    switch (law.sideways) {
-      case 'keep': return 1;
-      case 'fade': return law.hard ? (t < law.tau ? 1 : 0) : Math.exp(-t / law.tau);
-      case 'grow': return 1 + t / law.tau;
-      default: return 0;
-    }
+  function push(law, t, v) { // v: this thing's own starting speed, for laws where that matters
+    if (law.sideways === 'keep') return t;
+    if (law.sideways === 'quit') return 0;
+    const tau = tauAt(law, v);
+    if (law.sideways === 'grow') return t + t * t / (2 * tau);
+    return law.hard ? Math.min(t, tau) : law.drop === 1 ? tau * (1 - Math.exp(-t / tau)) : tau * faded(t / tau, law.drop);
+  }
+  function pushRate(law, t, v) { // speed left, as a share of the starting speed
+    if (law.sideways === 'keep') return 1;
+    if (law.sideways === 'quit') return 0;
+    const tau = tauAt(law, v);
+    if (law.sideways === 'grow') return 1 + t / tau;
+    return law.hard ? (t < tau ? 1 : 0) : Math.exp(-((t / tau) ** law.drop));
   }
 
   /* On the table every ball lands on the 4th flash, so weight's strength is set by the
-     table: a falling speed of height / fall time. That speed equals G * SPEED_TIME. */
-  const SPEED_TIME = GEO.table.height / GEO.table.fall / G;
+     table: every order gives the same 0.784 m in 0.4 s. */
+  const LAND = GEO.table.fall, REACH = LAND * LAND / 2;
 
-  function weight(law, t) { // distance per unit of force-per-mass, uniform pull
-    const s = Math.max(0, t - law.wait);
-    return law.even ? SPEED_TIME * s : 0.5 * s * s;
+  function weight(law, t, wait = law.wait) { // distance per unit of force-per-mass, uniform pull
+    const s = Math.max(0, t - wait);
+    return law.order === 2 ? 0.5 * s * s : REACH * (s / LAND) ** law.order;
   }
-  function weightRate(law, t) {
-    if (t < law.wait) return 0;
-    return law.even ? SPEED_TIME : t - law.wait;
+  function weightRate(law, t, wait = law.wait) {
+    const s = t - wait;
+    if (s < 0) return 0;
+    return law.order === 2 ? s : law.order === 1 ? REACH / LAND : REACH * law.order / LAND * (s / LAND) ** (law.order - 1);
   }
 
   /* ---------- Worlds ---------- */
 
-  function tableDrop(law, v, n = 80) {
-    const { height, fall } = GEO.table, full = weight(law, fall), run = [];
+  /** The table drop. v: the speed that was drawn. set: another table height, or the ball rolling at another speed. */
+  function tableDrop(law, v, n = 80, { height = GEO.table.height, speed = 1 } = {}) {
+    const slow = held({ ...law, speed: 1 }, speed), rolls = { ...law, speed: 1 };
+    const full = weight(law, LAND), end = (law.wait + (LAND - law.wait) * (height / GEO.table.height) ** (1 / law.order)) * slow, run = [];
     for (let i = 0; i <= n; i++) {
-      const t = fall * i / n;
-      run.push({ t, x: v * push(law, t), y: height * (1 - weight(law, t) / full) });
+      const t = end * i / n;
+      run.push({ t, x: v * speed * push(rolls, t, speed), y: height - GEO.table.height * weight(law, t / slow) / full });
     }
+    run[n].y = 0;
     return run;
   }
 
@@ -136,8 +157,8 @@
 
   function basketball(law, opts = {}) {
     const g = GEO.basketball, angle = opts.angle ?? g.angle, speed = opts.speed ?? g.speed;
-    const a = angle * Math.PI / 180, vx = speed * Math.cos(a), vy = speed * Math.sin(a), g1 = G * pull(law, MASS.basketball);
-    const pos = (t) => ({ t, x: g.release.x + vx * push(law, t), y: g.release.y + vy * push(law, t) - g1 * weight(law, t) });
+    const a = angle * Math.PI / 180, vx = speed * Math.cos(a), vy = speed * Math.sin(a), g1 = G * pull(law, MASS.basketball, speed), wait = waits(law, speed);
+    const pos = (t) => ({ t, x: g.release.x + vx * push(law, t, speed), y: g.release.y + vy * push(law, t, speed) - g1 * weight(law, t, wait) });
     const run = [pos(0)];
     let kind = 'never', miss = null, made = null, top = g.release.y;
     for (let i = 1; i <= 1200; i++) {
@@ -173,8 +194,8 @@
     const cars = GEO.car.speeds.map((mph) => {
       const v0 = mph * MPH, run = [];
       let stop = null, seconds = null;
-      const x = (t) => v0 * push(law, t) - brake * weight(law, t);
-      const v = (t) => v0 * pushRate(law, t) - brake * weightRate(law, t);
+      const x = (t) => v0 * push(law, t, v0) - brake * weight(law, t);
+      const v = (t) => v0 * pushRate(law, t, v0) - brake * weightRate(law, t);
       const limit = 12, dt = 0.02;
       for (let i = 0; i <= limit / dt; i++) {
         const t = i * dt;
@@ -197,18 +218,19 @@
 
   function moon(law, opts = {}) {
     const g = GEO.moon, v0 = g.v * (opts.speed ?? 1), day = 86400;
-    const mu = g.mu * pull(law, MASS.moon), spin = (law.hidden && law.hidden.curl || 0) * v0 / g.R; // curl: the path keeps turning by itself
+    if (law.order !== 1 && law.order !== 2) return moonBetween(law, v0);
+    const mu = g.mu * pull(law, MASS.moon, v0), wait = waits(law, v0), spin = (law.hidden && law.hidden.curl || 0) * v0 / g.R; // curl: the path keeps turning by itself
     const gravity = (px, py) => { const d = Math.hypot(px, py) ** 3; return [-mu * px / d, -mu * py / d]; };
     let t = 0, sx = 0, sy = 0, ux = 0, uy = 0, kind = 'orbit', farthest = 1, nearest = 1, turned = 0;
-    const X = (dx) => g.R + dx, Y = (time, dy) => v0 * push(law, time) + dy;
+    const X = (dx) => g.R + dx, Y = (time, dy) => v0 * push(law, time, v0) + dy;
     const run = [{ t: 0, x: 1, y: 0 }];
     // One Runge-Kutta step for weight's part; the push is exact.
     const step = (h) => {
-      const on = t >= law.wait;
+      const on = t >= wait;
       const rate = (time, ax, ay, bx, by) => {
         if (!on) return [0, 0, 0, 0];
         const [px, py] = gravity(X(ax), Y(time, ay));
-        return law.even ? [px * SPEED_TIME, py * SPEED_TIME, 0, 0] : [bx, by, px - spin * (by + v0 * pushRate(law, time)), py + spin * bx];
+        return law.order === 1 ? [px * REACH / LAND, py * REACH / LAND, 0, 0] : [bx, by, px - spin * (by + v0 * pushRate(law, time, v0)), py + spin * bx];
       };
       const s = [sx, sy, ux, uy], mix = (k, m) => s.map((c, i) => c + k[i] * m);
       const k1 = rate(t, ...s), k2 = rate(t + h / 2, ...mix(k1, h / 2)), k3 = rate(t + h / 2, ...mix(k2, h / 2)), k4 = rate(t + h, ...mix(k3, h));
@@ -216,12 +238,12 @@
     };
     for (let i = 0; i < 60000 && t < g.period; i++) {
       const px = X(sx), py = Y(t, sy), r = Math.hypot(px, py);
-      const speed = Math.hypot(ux, uy + v0 * pushRate(law, t)) + 1;
+      const speed = Math.hypot(ux, uy + v0 * pushRate(law, t, v0)) + 1;
       let h = Math.min(900, 0.02 * r / speed, g.period - t, mu > g.mu ? 0.05 * Math.sqrt(r ** 3 / mu) : Infinity);
-      if (t < law.wait) h = Math.min(h, law.wait - t);
-      while (Math.abs(v0 * (push(law, t + h) - push(law, t))) > 0.02 * g.R && h > 1e-3) h /= 2;
+      if (t < wait) h = Math.min(h, wait - t);
+      while (Math.abs(v0 * (push(law, t + h, v0) - push(law, t, v0))) > 0.02 * g.R && h > 1e-3) h /= 2;
       [sx, sy, ux, uy] = step(h);
-      t = t + h >= law.wait && t < law.wait ? law.wait : t + h;
+      t = t + h >= wait && t < wait ? wait : t + h;
       const nx = X(sx) / g.R, ny = Y(t, sy) / g.R, d = Math.hypot(nx, ny);
       turned += Math.atan2(px * ny - py * nx, px * nx + py * ny) * 180 / Math.PI;
       farthest = Math.max(farthest, d); nearest = Math.min(nearest, d);
@@ -230,13 +252,50 @@
       if (d * g.R <= g.earth * 1.02) { kind = 'hit'; run.push({ t: t / day, x: nx, y: ny }); break; }
       if (d > 3) { kind = 'left'; break; }
     }
+    if (kind === 'orbit') run.push({ t: t / day, x: X(sx) / g.R, y: Y(t, sy) / g.R });
+    return orbit(run, kind, t / day, farthest, nearest, turned);
+  }
+  function orbit(run, kind, days, farthest, nearest, turned) {
     if (kind === 'orbit') {
-      run.push({ t: t / day, x: X(sx) / g.R, y: Y(t, sy) / g.R });
       if (farthest > 1.5) kind = 'drift';
       else if (Math.abs(turned) < 5) kind = 'still';
     }
     const kept = kind === 'orbit' && turned > 300 && farthest < 1.05 && nearest > 0.95;
-    return { world: 'moon', run, kind, days: t / day, farthest, nearest, turned, outcome: kept ? 'kept' : 'broken' };
+    return { world: 'moon', run, kind, days, farthest, nearest, turned, outcome: kept ? 'kept' : 'broken' };
+  }
+  /** The Moon when weight's order is not a whole number. Then no equation for speed alone will do: where the
+      Moon goes next depends on every pull so far, each one grown by its age to the power of the order.
+      At order 2 this sum is Newton's law and at order 1 it is Aristotle's. */
+  function moonBetween(law, v0, steps = 700) {
+    const g = GEO.moon, day = 86400, mu = g.mu * pull(law, MASS.moon, v0), wait = waits(law, v0), out = (t) => v0 * push(law, t, v0);
+    let end = law.order < 2.05 ? g.period : Math.min(g.period, 5 * (wait + LAND * (0.3 * g.R / (REACH * mu / g.R ** 2)) ** (1 / law.order)));
+    if (out(end) > 8 * g.R) { let lo = 0; for (let i = 0; i < 60; i++) { const m = (lo + end) / 2; if (out(m) > 8 * g.R) end = m; else lo = m; } }
+    const h = end / steps, grown = Float64Array.from({ length: steps + 2 }, (_, i) => weight(law, i * h, wait)), fx = new Float64Array(steps + 1), fy = new Float64Array(steps + 1);
+    const run = [{ t: 0, x: 1, y: 0 }];
+    let px = g.R, py = 0, kind = 'orbit', farthest = 1, nearest = 1, turned = 0, i = 0;
+    while (i < steps) {
+      const d = Math.hypot(px, py) ** 3, ox = px, oy = py;
+      fx[i] = -mu * px / d; fy[i] = -mu * py / d;
+      // each step's pull, taken as the average of its two ends once both are known
+      const next = (gx, gy) => {
+        let sx = 0, sy = 0;
+        for (let j = 0; j <= i; j++) { const w = grown[i + 1 - j] - grown[i - j]; if (!w) continue; const bx = j < i ? fx[j + 1] : gx, by = j < i ? fy[j + 1] : gy; sx += w * (fx[j] + bx) / 2; sy += w * (fy[j] + by) / 2; }
+        return [g.R + sx, out((i + 1) * h) + sy];
+      };
+      [px, py] = next(fx[i], fy[i]);
+      const e = Math.max(Math.hypot(px, py), g.earth / 2) ** 3;
+      [px, py] = next(-mu * px / e, -mu * py / e);
+      i++;
+      const nx = px / g.R, ny = py / g.R, far = Math.hypot(nx, ny);
+      turned += Math.atan2(ox * ny - oy * nx, ox * nx + oy * ny) * 180 / Math.PI;
+      const last = run[run.length - 1], close = Math.abs((nx - last.x) * last.y - (ny - last.y) * last.x) / (Math.hypot(nx - last.x, ny - last.y) || 1); // how near the step passed Earth
+      const passed = close < 0.05 && (nx * last.x + ny * last.y) < 0;
+      if (far < 0.05 || passed) { run.push({ t: i * h / day, x: passed ? 0 : nx, y: passed ? 0 : ny }); nearest = 0; kind = 'hit'; break; }
+      farthest = Math.max(farthest, far); nearest = Math.min(nearest, far);
+      run.push({ t: i * h / day, x: nx, y: ny });
+      if (far > 3) { kind = 'left'; break; }
+    }
+    return orbit(run, kind, i * h / day, farthest, nearest, turned);
   }
 
   /** One hop at the equator, seen from the moving ground: x is how far from the takeoff spot, east is positive. */
@@ -318,8 +377,8 @@
     return out;
   }
 
-  function checkStroke(raw) {
-    const line = (raw || []).filter(good), H = GEO.table.height;
+  function checkStroke(raw, H = GEO.table.height) {
+    const line = (raw || []).filter(good);
     if (line.length < 2 || lengths(line).pop() < 0.15) return { ok: false, problem: 'short' };
     if (dist(line[0], { x: 0, y: H }) > 0.25) return { ok: false, problem: 'start' };
     if (Math.min(...line.map((p) => p.y)) > 0.12) return { ok: false, problem: 'floor' };
@@ -327,17 +386,17 @@
   }
 
   /** Slide the start onto the table edge; the rest of the line stays where it was drawn. */
-  function pinStart(raw) {
+  function pinStart(raw, H = GEO.table.height) {
     const line = (raw || []).filter(good).map(({ x, y }) => ({ x, y }));
     if (line.length < 2) return line;
-    const off = { x: line[0].x, y: line[0].y - GEO.table.height }, L = lengths(line), blend = 0.2;
+    const off = { x: line[0].x, y: line[0].y - H }, L = lengths(line), blend = 0.2;
     line.forEach((p, i) => { const k = Math.max(0, 1 - L[i] / blend); p.x -= off.x * k; p.y -= off.y * k; });
     return line;
   }
 
   /** Pin the start to the table edge and cut or extend the end to the floor. */
-  function cleanStroke(raw) {
-    const line = pinStart(raw);
+  function cleanStroke(raw, H) {
+    const line = pinStart(raw, H);
     if (line.length < 2) return line;
     const cut = line.findIndex((p, i) => i > 0 && p.y <= 0);
     if (cut > 0) {
@@ -470,7 +529,7 @@
 
   return {
     G, MPH, GEO, MASS, SIDEWAYS, FALLING, HIDDEN, NAMES, LAWS, TUNE,
-    makeLaw, hide, push, pushRate, weight, tableDrop, at, basketball, car, moon, jump, feather, hammer,
+    makeLaw, hide, push, pushRate, weight, weightRate, tableDrop, at, basketball, car, moon, jump, feather, hammer,
     along, nearestShare, resample, checkStroke, pinStart, cleanStroke, lineOnly, turns, infer, rank,
   };
 });
