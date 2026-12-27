@@ -310,7 +310,7 @@ const tests = {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.click('#demoNext'); assert.equal(await page.textContent('#demoSay'), '');
     await page.locator('#dotsStage').scrollIntoViewIfNeeded(); await page.locator('#dotsStage').click({ position: { x: 8, y: 8 } }); assert.match(await page.textContent('#dotsSay'), /Our Universe: read right/);
-    await page.click('.back'); await t.until('draw'); assert.deepEqual(t.log.errors, []); assert.ok(t.log.requests.every((u) => u.startsWith('file:') || u.startsWith('data:'))); await t.close();
+    await page.click('.back'); await page.waitForFunction(() => window.__path && window.__path.S.step === 'drop'); assert.deepEqual(t.log.errors, []); assert.ok(t.log.requests.every((u) => u.startsWith('file:') || u.startsWith('data:'))); await t.close();
   },
   async 'nothing overflows sideways and buttons are big enough'(b, size) {
     const t = await open(b, size), { page } = t;

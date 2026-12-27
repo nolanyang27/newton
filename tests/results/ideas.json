@@ -1,0 +1,95 @@
+{
+ "which": "final",
+ "per": 500,
+ "reader": {
+  "right": 2478,
+  "falseRight": 118,
+  "mix": {
+   "right": {
+    "steady": 27,
+    "right": 387,
+    "runsout": 57,
+    "waits": 22,
+    "swoop": 7
+   },
+   "stops": {
+    "stops": 497,
+    "runsout": 3
+   },
+   "waits": {
+    "waits": 382,
+    "right": 58,
+    "runsout": 58,
+    "steady": 1,
+    "swoop": 1
+   },
+   "steady": {
+    "steady": 359,
+    "swoop": 50,
+    "right": 48,
+    "runsout": 41,
+    "waits": 2
+   },
+   "swoop": {
+    "swoop": 386,
+    "steady": 92,
+    "right": 5,
+    "waits": 7,
+    "runsout": 10
+   },
+   "runsout": {
+    "runsout": 467,
+    "waits": 25,
+    "right": 7,
+    "steady": 1
+   }
+  }
+ },
+ "closest": {
+  "right": 2298,
+  "falseRight": 50,
+  "mix": {
+   "right": {
+    "steady": 18,
+    "waits": 217,
+    "right": 230,
+    "runsout": 29,
+    "swoop": 6
+   },
+   "stops": {
+    "stops": 482,
+    "steady": 2,
+    "swoop": 13,
+    "waits": 1,
+    "right": 2
+   },
+   "waits": {
+    "waits": 396,
+    "runsout": 83,
+    "right": 16,
+    "steady": 3,
+    "swoop": 2
+   },
+   "steady": {
+    "swoop": 99,
+    "steady": 318,
+    "waits": 58,
+    "runsout": 2,
+    "right": 23
+   },
+   "swoop": {
+    "swoop": 447,
+    "steady": 44,
+    "right": 4,
+    "waits": 4,
+    "runsout": 1
+   },
+   "runsout": {
+    "runsout": 425,
+    "waits": 69,
+    "right": 5,
+    "steady": 1
+   }
+  }
+ }
+}

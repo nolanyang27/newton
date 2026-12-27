@@ -151,11 +151,23 @@ Answers read as meant, 1,000 simulated for each of 7 kinds of answer: 99.2% to 1
 | Hammer throw, our law | lands 86 m out, inside the 34.92 degree wedge (29 m/s at 40 degrees, no air) |
 | Hammer throw if motion kept its whole curve | it circles the thrower and never leaves |
 
+## Reading a plain idea from one line: held-out test
+The guided path asks for one dragged line, no taps. Newton says which of six plain ideas it shows. 3,000 simulated lines, 500 for each idea, with real pen wobble from strokes that practice never touched. Plan and pass marks written first (tests/plan/version-4.md), code frozen at tag `ideas-frozen`, opened once. Reproduce: `node tests/ideas.js final`, a few seconds.
+
+| | Newton | Closest of 1,200 clean pictures |
+|---|---|---|
+| **Right idea** | **82.6%** (2,478) | 76.6% (2,298) |
+| Wrong line told "You got it" | 4.7% (118 of 2,500) | 2.0% (50 of 2,500) |
+| Correct line recognized | 77.4% (387 of 500) | 46.0% (230 of 500) |
+
+All three pass marks met: at least 78%, at least 3 points better than the closest picture, at most 8% false "You got it". Weak spots: 23% of correct but shaky lines are read as some mistake, and "drops, then shoots forward" is read as a straight slant in 92 of 500. Guessing among six is 16.7%.
+
 ## The app
 | Number | Value |
 |---|---|
-| Automated checks on the engine, networks, questions and class codes | 82, all pass |
-| Automated walks through the page in a real browser (Chromium) | 58, all pass: 25 scenarios, each on a laptop and a phone size, two of them on six sizes |
+| Automated checks on the engine, networks, lessons, questions and class codes | 96, all pass |
+| Automated walks through the guided path in a real browser (Chromium) | 22, all pass: every kind of first line on a laptop and a phone size, scribbles, keyboard only, reduced motion |
+| Automated walks through the lab in a real browser (Chromium) | 58, all pass: 25 scenarios, each on a laptop and a phone size, two of them on six sizes |
 | Time to read one drawing, both networks | about 6 ms on our test computer (not a phone) |
 | Size of the whole app page | 1.6 MB, about 710 KB compressed. The second network and the 3D (about 470 KB compressed) load after the page is ready to draw on |
 | Network requests after load | 0 |

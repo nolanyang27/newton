@@ -1,17 +1,33 @@
-# Newton: draw your universe
+# Newton: draw what happens next
 
-Draw how you think a ball falls off a table. Newton works out which law of motion your drawing implies, then runs whole worlds on that law: a free throw, two braking cars, the Moon. Watch your idea break, change it, and try again until the sky turns blue.
+Drag a ball off a table along the path you think it takes. Newton reads which idea of motion your line shows, plays it next to a real ball, and shows what else would happen if you were right. Then it teaches you why the real one wins, one step at a time.
 
 **Try it live: [newton-universe.vercel.app](https://newton-universe.vercel.app)**
 
 ## Try it in 30 seconds
 1. Open the live link, or `app/index.html` from this repository, in any modern browser. There is nothing to install.
-2. Press **Cartoon cliff**, then **Find my law**, then **Live in it**.
-3. Now draw what you really think happens.
+2. Drag the ball to the floor, wrong on purpose: let it run out of speed and drop.
+3. Press **What if yours were true?**
 
 Everything runs in your browser. Your drawing never leaves your device.
 
-## How it works
+## The guided path
+Ten steps. Only one is open at a time, and the next opens when you get a new case right, not when you press Next.
+
+1. **Draw it.** One drag. Scribbles don't count.
+2. **Forward, down, both at once.** Shadows on the floor and on the wall split the fall into two simple motions. You place the next shadow.
+3. **Try again,** with a ball twice as fast.
+4. **Free throw.** Drag an arrow for the push on the ball. It then flies as if you were right, beside the real shot.
+5. **Braking, and the Moon.** The same two rules stop a car and hold up an orbit.
+6. **Trick questions.** Newton picks the ones your earlier answers say will catch you.
+7. **Everything opens:** every step, a class code, and the lab.
+
+A wrong answer runs, so you see what it would lead to, and then you get another case. The first two lessons swap places if your mistake was about falling.
+
+`app/ideas.js` reads the idea from the line alone, using the second network below. `app/lessons.js` holds the physics and the marking of the later steps.
+
+## The lab
+`app/lab.html` is the open-ended part.
 1. **You draw a line and tap three camera flashes.** A line shows where the ball goes. The flashes add when.
 2. **Two small neural networks read it.** The first (`app/net.js`) names the nearest of 12 laws. While you draw, it rules out universes among 400. The second (`app/reader.js`) recovers the motion itself: how far sideways and how far down at every moment, with a band that says how sure it is. So an idea between the named laws runs as you drew it. Both were trained from scratch on drawings simulated by our own physics engine, shaken with the wobble of real pen strokes.
 3. **It can say no.** When two laws are close, it shows both and asks. When nothing fits, it says so.
@@ -23,10 +39,11 @@ Everything runs in your browser. Your drawing never leaves your device.
 `app/inside.html` shows both networks reading live. `app/class.html` is for teachers: paste the class's codes and get a map of what everyone believes, the world to run first, and who to pair up. It has a made-up class to try. No accounts, no names, no server.
 
 ## Results
-All drawings here are simulated, with wobble from real pen strokes. No people have been tested yet. We wrote down the tests and pass marks before training the reader ([the plan](tests/plan/version-3.md)), and opened each final test once. Half of the reader's test strokes had also been used on practice drawings, so we scored it again on the other half: the verdict was the same, and the "ours" row below is from that cleaner run.
+All drawings here are simulated, with wobble from real pen strokes. No people have been tested yet. We wrote down the tests and pass marks before training the reader (plans for [the networks](tests/plan/version-3.md) and for [the one-line reading](tests/plan/version-4.md)), and opened each final test once. Half of the reader's test strokes had also been used on practice drawings, so we scored it again on the other half: the verdict was the same, and the "ours" row below is from that cleaner run.
 
 | Question | Newton | Compared with |
 |---|---|---|
+| Reading one of six plain ideas from one dragged line | 82.6% | 76.6% closest picture |
 | Naming one of 12 laws, first choice right | 96.6% | 86.9% our older method, 68.3% closest picture |
 | Recovering six kinds of motion it never trained on, average miss | 3.3 points | 4.4 smooth curve, 4.8 least squares, 4.9 nearest of 12 laws |
 | How often its 80% band held the truth on those motions | 79% | 75% to 90% was the target |
@@ -34,7 +51,7 @@ All drawings here are simulated, with wobble from real pen strokes. No people ha
 | Guessing lines it hasn't seen, after one line and after two | 8.7 cm, 2.6 cm | |
 | Finding a hidden wrong idea with two questions | 94.7% | 86.0% random questions, 94.7% best fixed order |
 
-What didn't work: letting Newton choose the second line was no better than always asking for the fast ball. And because it is harder to fool, it also asks "Which ball is yours?" of more people who drew our universe correctly (221 of 600, against 64). Everything, weak spots included: [numbers.md](numbers.md).
+What didn't work: from one line, Newton still reads 23% of correct but shaky drawings as some mistake. The closest picture does that to 54%, but it says "You got it" to fewer wrong lines (2.0% against 4.7%). Letting Newton choose the second line was no better than always asking for the fast ball. And because it is harder to fool, it also asks "Which ball is yours?" of more people who drew our universe correctly (221 of 600, against 64). Everything, weak spots included: [numbers.md](numbers.md).
 
 ## Run and check it
 ```
@@ -44,13 +61,15 @@ node tests/score.js final pen      # repeats the main result (also: normal, shak
 node tests/curves.js final unfamiliar # recovering motions it was never trained on (also: named)
 node tests/second.js final         # does a second line help, and does choosing it help?
 node tests/questions.js final      # does choosing the next question help?
-node tests/browser.js              # drives the page; needs: npm i -g playwright
+node tests/ideas.js final          # reading a plain idea from one line
+node tests/path.js                 # walks the guided path; needs: npm i -g playwright
+node tests/browser.js              # walks the lab
 ```
 To train it again, see the first lines of the files in `train/`: `strokes.py`, then `make.js`, `train.py` and `export.py` for the reader, and the same three in `train/names/` for the network that names laws. Training takes about 35 minutes for both on a 4-core CPU, with Python, NumPy and JAX. No graphics card needed.
 
 | Folder | What's in it |
 |---|---|
-| app/ | the whole site: engine.js (laws and worlds), net.js and weights.js (names a law), reader.js and reader-weights.js (recovers the motion), ask.js (the second look), code.js and class.* (class codes and the teacher page), scene.js and world3d.js (drawing), app.js and words.js (screens and sentences), inside.* (the How it works page) |
+| app/ | the whole site: index.html and path*.js (the guided path), ideas.js and lessons.js (its reading and physics), lab.html (the lab), engine.js (laws and worlds), net.js and weights.js (names a law), reader.js and reader-weights.js (recovers the motion), ask.js (the second look), code.js and class.* (class codes and the teacher page), scene.js and world3d.js (drawing), app.js and words.js (screens and sentences), inside.* (the How it works page) |
 | train/ | makes the simulated drawings and trains both networks |
 | tests/ | tests, the held-out results and what they were scored on |
 | worlds3d/ | source of app/world3d.js |
