@@ -206,12 +206,12 @@ export class Balls {
     this.sets = [new THREE.InstancedMesh(g, real ? mat.paper : mat.pen, max), new THREE.InstancedMesh(g, mat.outline, max)];
     this.sets[0].castShadow = true;
     for (const m of this.sets) { m.frustumCulled = false; m.count = 0; this.group.add(m); }
-    this.m = new THREE.Matrix4();
+    this.m = new THREE.Matrix4(); this.floor = -Infinity;
   }
   begin() { this.n = 0; }
   add(x, y, z, r) {
     if (this.n >= this.max) return;
-    this.m.makeScale(r, r, r).setPosition(x, y, z);
+    this.m.makeScale(r, r, r).setPosition(x, Math.max(y, this.floor + r), z); // rests on the floor, never sinks in
     for (const m of this.sets) m.setMatrixAt(this.n, this.m);
     this.n++;
   }

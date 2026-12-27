@@ -48,7 +48,7 @@ export class Table {
     this.furniture = mesh(merge([box(0.66, 0.036, 0.46, 0.016, -0.33, top - 0.018, -0.12), leg(-0.58, 0.05), leg(-0.09, 0.05), leg(-0.58, -0.29), leg(-0.09, -0.29), rod([-0.58, 0.3, -0.29], [-0.09, 0.3, -0.29], 0.01), rod([-0.58, 0.3, -0.29], [-0.58, 0.3, 0.05], 0.01), rod([-0.09, 0.3, -0.29], [-0.09, 0.3, 0.05], 0.01)]), mat.ink);
         this.group = group(this.furniture, this.marks.group, this.a, this.b, this.pathA.group, this.pathB.group);
     this.group.position.y = R; // the floor is where the ball's center stops, one radius up
-    this.furniture.position.y = -R; this.size = 2.2;
+    this.furniture.position.y = -R; this.size = 2.2; this.marks.mine.floor = -R;
   }
   view(s) { return s.phase === 'law' || s.phase === 'win' ? { yaw: -0.24, pitch: 0.13, sway: 0.05 } : { yaw: 0, pitch: 0.085, exact: true }; }
   update(s, v, L) {

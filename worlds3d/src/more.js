@@ -50,7 +50,7 @@ export class Weights {
     this.light.visible = Boolean(s.light) || (!has(s.beads) && !s.hover);
     const q = s.light || { x: 0.7, y: 4.9 }; this.light.position.set(q.x, Math.max(q.y, r), 0); this.light.scale.setScalar(r);
     this.marks.update(s, v, r, L); this.marks.end();
-    L.text('Heavy', -0.7, 5.42, -0.5, { size, align: 'center' }); L.text('Light', 0.7, 5.42, -0.5, { size, align: 'center' });
+    L.text('Heavy', -0.7, 5.6, -0.5, { size, align: 'center' }); L.text('Light', 0.7, 5.6, -0.5, { size, align: 'center' });
   }
 }
 
@@ -130,7 +130,7 @@ export class Feather {
     this.realHammer = pair(tool[0], mat.ink, tool[1], mat.paper); this.realFeather = pair(f[0], mat.paper, f[1], mat.ink);
     const pits = []; for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 7, z = -0.9 - r() * 1.4 + (i % 4 === 0 ? 2.1 : 0), w = 0.05 + 0.2 * r() ** 2; if (Math.abs(x) < 0.7 && z > -1) continue; pits.push(new THREE.TorusGeometry(w, w * 0.26, 8, 28).rotateX(Math.PI / 2).scale(1, 0.32, 1).translate(x, drop(x / 1.18, z / 1.18) * 1.18, z)); }
     this.pits = mesh(merge(pits), place(0.3, 0.3), false);
-    this.earth = earthMesh(0.34); this.earth.group.position.set(2.55, 1.5, -6);
+    this.earth = earthMesh(0.34); this.earth.group.position.set(2.1, 1.5, -6);
     this.group = group(this.man, this.hammer, this.feather, this.realHammer, this.realFeather, this.pits, this.earth.group); this.size = 2.6; this.bare = true;
   }
   view(s, v) { return { yaw: 0.06, pitch: 0.1, sway: 0.05, fit: [[-1.3, 0, 0], [1.3, 0, 0], [0, 2.05, 0]] }; }
