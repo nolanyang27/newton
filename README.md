@@ -2,8 +2,10 @@
 
 Draw how you think a ball falls off a table. Newton works out which law of motion your drawing implies, then runs whole worlds on that law: a free throw, two braking cars, the Moon. Watch your idea break, change it, and try again until the sky turns blue.
 
+**Try it live: [newton-universe.vercel.app](https://newton-universe.vercel.app)**
+
 ## Try it in 30 seconds
-1. Open `app/index.html` in any modern browser. There is nothing to install.
+1. Open the live link, or `app/index.html` from this repository, in any modern browser. There is nothing to install.
 2. Press **Cartoon cliff**, then **Find my law**, then **Live in it**.
 3. Now draw what you really think happens.
 
