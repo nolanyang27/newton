@@ -1,4 +1,4 @@
-/* Wrong Law: screens, input and the clock. Physics lives in engine.js, drawing in scene.js. */
+/* Newton: screens, input and the clock. Physics lives in engine.js, drawing in scene.js. */
 (function () {
   'use strict';
   const WL = window.WL, W = window.WLWords, H = WL.GEO.table.height, FALL = WL.GEO.table.fall;

@@ -1,4 +1,4 @@
-/* Wrong Law engine: laws of motion, the worlds that run on them, and the
+/* Newton engine: laws of motion, the worlds that run on them, and the
    inference that turns a drawing into a law. No page access, no network. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -14,7 +14,12 @@
     basketball: { release: { x: 0, y: 2.1 }, hoop: { x: 4.19, y: 3.05, r: 0.23 }, board: { x: 4.57, low: 2.9, high: 3.97 }, r: 0.12, clean: 0.11, angle: 52 },
     car: { speeds: [30, 60], brake: 6.54, marks: [14, 55] },
     moon: { R: 3.844e8, mu: 3.986e14, earth: 6.371e6 },
+    jump: { height: 0.45, ground: 465 },                    // a hop at the equator, where the ground moves east at 465 m/s
+    feather: { height: 1.6, g: 1.62, heavy: -0.35, light: 0.35 }, // Apollo 15, on the Moon
+    hammer: { radius: 1.8, speed: 29, angle: 40, up: 1.6, sector: 34.92, r: 0.055 },
   };
+  // Kilograms. The table ball sets the scale: whatever it weighs falls the way your drawing falls.
+  const MASS = { table: 0.058, basketball: 0.62, moon: 7.35e22, hammerTool: 1.32, feather: 0.03 };
   GEO.basketball.speed = (() => { // the shot that goes in here on Earth
     const { release, hoop, angle } = GEO.basketball;
     const a = angle * Math.PI / 180, dx = hoop.x - release.x, dy = hoop.y - release.y;
@@ -45,7 +50,21 @@
     'quit-accel': 'The Dead Drop', 'quit-steady': 'The Elevator', 'quit-wait': 'The Double Take',
     'grow-accel': 'The Slide', 'grow-steady': 'The Runaway', 'grow-wait': 'The Rocket',
   };
-  const LAWS = Object.keys(NAMES);
+  const LAWS = Object.keys(NAMES); // the 12 a table drop can show
+
+  /* Hidden rules: wrong ideas that a table drop can't show, because one ball falls off a table
+     the same way with or without them.
+     carry: share of someone's motion that a thing keeps when they let go of it (1 in our universe).
+     heavy: falling speeds grow with mass to this power (0 in our universe).
+     curl:  after a circle, motion keeps this share of its old curve (0 in our universe).
+     out:   after a circle, motion turns outward by this many degrees (0 in our universe). */
+  const HIDDEN = {
+    carry: { label: 'Things you let go of', text: 'Lose the motion they shared with you.' },
+    heavy: { label: 'Heavy things', text: 'Fall faster than light ones.' },
+    curl: { label: 'After a circle', text: 'Motion keeps its curve.' },
+    out: { label: 'After a circle', text: 'Motion flies outward.' },
+  };
+  Object.assign(NAMES, { 'keep-accel-carry': 'Left Behind', 'keep-accel-heavy': 'Heavy First', 'keep-accel-curl': 'The Curveball', 'keep-accel-out': 'The Fling' });
 
   /** tau: seconds the push lasts (fade) or takes to double (grow). hard: runs out all at once.
       wait: seconds before weight acts. even: after the wait, falls at one speed. */
@@ -56,8 +75,12 @@
       hard: sideways === 'fade' && Boolean(extra.hard),
       wait: falling === 'wait' ? (extra.wait ?? 0.2) : 0,
       even: falling === 'steady' || (falling === 'wait' && Boolean(extra.even)),
+      hidden: null,
     };
   }
+  const hide = (law, rule, amount) => ({ ...law, id: `${law.sideways}-${law.falling}-${rule}`, rule, hidden: { [rule]: amount } });
+  /** How much harder weight acts on this mass than on the table ball. */
+  const pull = (law, mass) => law.hidden && law.hidden.heavy ? (mass / MASS.table) ** law.hidden.heavy : 1;
 
   function push(law, t) {
     switch (law.sideways) {
@@ -113,8 +136,8 @@
 
   function basketball(law, opts = {}) {
     const g = GEO.basketball, angle = opts.angle ?? g.angle, speed = opts.speed ?? g.speed;
-    const a = angle * Math.PI / 180, vx = speed * Math.cos(a), vy = speed * Math.sin(a);
-    const pos = (t) => ({ t, x: g.release.x + vx * push(law, t), y: g.release.y + vy * push(law, t) - G * weight(law, t) });
+    const a = angle * Math.PI / 180, vx = speed * Math.cos(a), vy = speed * Math.sin(a), g1 = G * pull(law, MASS.basketball);
+    const pos = (t) => ({ t, x: g.release.x + vx * push(law, t), y: g.release.y + vy * push(law, t) - g1 * weight(law, t) });
     const run = [pos(0)];
     let kind = 'never', miss = null, made = null, top = g.release.y;
     for (let i = 1; i <= 1200; i++) {
@@ -174,7 +197,8 @@
 
   function moon(law, opts = {}) {
     const g = GEO.moon, v0 = g.v * (opts.speed ?? 1), day = 86400;
-    const pull = (px, py) => { const d = Math.hypot(px, py) ** 3; return [-g.mu * px / d, -g.mu * py / d]; };
+    const mu = g.mu * pull(law, MASS.moon), spin = (law.hidden && law.hidden.curl || 0) * v0 / g.R; // curl: the path keeps turning by itself
+    const gravity = (px, py) => { const d = Math.hypot(px, py) ** 3; return [-mu * px / d, -mu * py / d]; };
     let t = 0, sx = 0, sy = 0, ux = 0, uy = 0, kind = 'orbit', farthest = 1, nearest = 1, turned = 0;
     const X = (dx) => g.R + dx, Y = (time, dy) => v0 * push(law, time) + dy;
     const run = [{ t: 0, x: 1, y: 0 }];
@@ -183,8 +207,8 @@
       const on = t >= law.wait;
       const rate = (time, ax, ay, bx, by) => {
         if (!on) return [0, 0, 0, 0];
-        const [px, py] = pull(X(ax), Y(time, ay));
-        return law.even ? [px * SPEED_TIME, py * SPEED_TIME, 0, 0] : [bx, by, px, py];
+        const [px, py] = gravity(X(ax), Y(time, ay));
+        return law.even ? [px * SPEED_TIME, py * SPEED_TIME, 0, 0] : [bx, by, px - spin * (by + v0 * pushRate(law, time)), py + spin * bx];
       };
       const s = [sx, sy, ux, uy], mix = (k, m) => s.map((c, i) => c + k[i] * m);
       const k1 = rate(t, ...s), k2 = rate(t + h / 2, ...mix(k1, h / 2)), k3 = rate(t + h / 2, ...mix(k2, h / 2)), k4 = rate(t + h, ...mix(k3, h));
@@ -193,7 +217,7 @@
     for (let i = 0; i < 60000 && t < g.period; i++) {
       const px = X(sx), py = Y(t, sy), r = Math.hypot(px, py);
       const speed = Math.hypot(ux, uy + v0 * pushRate(law, t)) + 1;
-      let h = Math.min(900, 0.02 * r / speed, g.period - t);
+      let h = Math.min(900, 0.02 * r / speed, g.period - t, mu > g.mu ? 0.05 * Math.sqrt(r ** 3 / mu) : Infinity);
       if (t < law.wait) h = Math.min(h, law.wait - t);
       while (Math.abs(v0 * (push(law, t + h) - push(law, t))) > 0.02 * g.R && h > 1e-3) h /= 2;
       [sx, sy, ux, uy] = step(h);
@@ -213,6 +237,40 @@
     }
     const kept = kind === 'orbit' && turned > 300 && farthest < 1.05 && nearest > 0.95;
     return { world: 'moon', run, kind, days: t / day, farthest, nearest, turned, outcome: kept ? 'kept' : 'broken' };
+  }
+
+  /** One hop at the equator, seen from the moving ground: x is how far from the takeoff spot, east is positive. */
+  function jump(law) {
+    const g = GEO.jump, up = Math.sqrt(2 * G * g.height), seconds = 2 * up / G, lost = law.hidden && law.hidden.carry !== undefined ? 1 - law.hidden.carry : 0, run = [];
+    for (let i = 0; i <= 60; i++) { const t = seconds * i / 60; run.push({ t, x: lost ? -lost * g.ground * t : 0, y: Math.max(0, up * t - G * t * t / 2) }); }
+    const shift = run[60].x;
+    return { world: 'jump', run, seconds, shift, outcome: Math.abs(shift) < 1 ? 'kept' : 'broken' };
+  }
+
+  /** Apollo 15: a hammer and a feather let go together on the Moon, no air. */
+  function feather(law) {
+    const g = GEO.feather;
+    const fall = (mass, x) => {
+      const a = g.g * pull(law, mass), seconds = Math.sqrt(2 * g.height / a), run = [];
+      for (let i = 0; i <= 40; i++) { const t = seconds * i / 40; run.push({ t, x, y: Math.max(0, g.height - a * t * t / 2) }); }
+      return { run, seconds };
+    };
+    const heavy = fall(MASS.hammerTool, g.heavy), light = fall(MASS.feather, g.light), gap = light.seconds - heavy.seconds;
+    return { world: 'feather', heavy, light, gap, outcome: Math.abs(gap) < 0.03 ? 'kept' : 'broken' };
+  }
+
+  /** Hammer throw from above: x is the middle of the sector, z is height. Counterclockwise, let go moving along +x. */
+  function hammer(law) {
+    const g = GEO.hammer, h = law.hidden || {}, a = g.angle * Math.PI / 180, along = g.speed * Math.cos(a), rise = g.speed * Math.sin(a);
+    const seconds = (rise + Math.sqrt(rise * rise + 2 * G * g.up)) / G, bend = (h.curl || 0) / g.radius, turn = -(h.out || 0) * Math.PI / 180, run = [];
+    for (let i = 0; i <= 240; i++) {
+      const t = seconds * i / 240, s = along * t;
+      const x = bend ? Math.sin(bend * s) / bend : s, y = bend ? (1 - Math.cos(bend * s)) / bend : 0;
+      run.push({ t, x: x * Math.cos(turn) - y * Math.sin(turn), y: -g.radius + x * Math.sin(turn) + y * Math.cos(turn), z: Math.max(0, g.up + rise * t - G * t * t / 2) });
+    }
+    const end = run[240], off = Math.abs(Math.atan2(end.y, end.x)) * 180 / Math.PI, far = Math.hypot(end.x, end.y);
+    const kind = bend ? 'circles' : off <= g.sector / 2 ? 'in' : 'wide';
+    return { world: 'hammer', run, seconds, far, off, kind, farthest: Math.max(...run.map((p) => Math.hypot(p.x, p.y))), outcome: kind === 'in' ? 'kept' : 'broken' };
   }
 
   /* ---------- Lines ---------- */
@@ -268,12 +326,19 @@
     return { ok: true, problem: null };
   }
 
+  /** Slide the start onto the table edge; the rest of the line stays where it was drawn. */
+  function pinStart(raw) {
+    const line = (raw || []).filter(good).map(({ x, y }) => ({ x, y }));
+    if (line.length < 2) return line;
+    const off = { x: line[0].x, y: line[0].y - GEO.table.height }, L = lengths(line), blend = 0.2;
+    line.forEach((p, i) => { const k = Math.max(0, 1 - L[i] / blend); p.x -= off.x * k; p.y -= off.y * k; });
+    return line;
+  }
+
   /** Pin the start to the table edge and cut or extend the end to the floor. */
   function cleanStroke(raw) {
-    const line = (raw || []).filter(good).map(({ x, y }) => ({ x, y })), H = GEO.table.height;
+    const line = pinStart(raw);
     if (line.length < 2) return line;
-    const off = { x: line[0].x, y: line[0].y - H }, L = lengths(line), blend = 0.2;
-    line.forEach((p, i) => { const k = Math.max(0, 1 - L[i] / blend); p.x -= off.x * k; p.y -= off.y * k; });
     const cut = line.findIndex((p, i) => i > 0 && p.y <= 0);
     if (cut > 0) {
       const a = line[cut - 1], b = line[cut], k = a.y / (a.y - b.y || 1);
@@ -398,8 +463,8 @@
   }
 
   return {
-    G, MPH, GEO, SIDEWAYS, FALLING, NAMES, LAWS, TUNE,
-    makeLaw, push, weight, tableDrop, at, basketball, car, moon,
-    along, nearestShare, resample, checkStroke, cleanStroke, lineOnly, infer, rank,
+    G, MPH, GEO, MASS, SIDEWAYS, FALLING, HIDDEN, NAMES, LAWS, TUNE,
+    makeLaw, hide, push, pushRate, weight, tableDrop, at, basketball, car, moon, jump, feather, hammer,
+    along, nearestShare, resample, checkStroke, pinStart, cleanStroke, lineOnly, infer, rank,
   };
 });

@@ -1,7 +1,7 @@
-# Wrong Law
+# Newton
 Live in the universe you just drew.
 
-Draw how you think a ball falls off a table. Tap where it is at three camera flashes. Wrong Law works out which of 12 laws of motion your drawing implies, then runs a basketball shot, two braking cars and the Moon on that law. Watch your idea break, change it, and try again until the sky turns blue.
+Draw how you think a ball falls off a table. Tap where it is at three camera flashes. Newton works out which of 12 laws of motion your drawing implies, then runs a basketball shot, two braking cars and the Moon on that law. Watch your idea break, change it, and try again until the sky turns blue.
 
 ## Run it
 Open `app/index.html` in any modern browser. There is nothing to install and nothing leaves your device.
