@@ -569,8 +569,10 @@
       }
       var cr = Math.max(THROW.circle * v.k, 8); ctx.fillStyle = p.paper; T.circle(o.x, o.y, cr); ctx.fill(); T.stroke(p.ink, pen * 0.7); ctx.stroke();
       T.stroke(p.ink, pen * 0.7); ctx.beginPath(); ctx.arc(o.x, o.y, cr * 2.6, 0.7, TAU - 0.7); ctx.stroke(); // the cage
+      ctx.save(); ctx.beginPath(); ctx.rect(v.small ? 0 : v.L - 12, 0, W, v.B); ctx.clip(); // a wild throw leaves the picture, not the words
       T.strobe(p, s.real, s.t == null ? 1e9 : s.t, 0.4, v.pos, 7, true);
       T.strobe(p, s.run, s.t == null ? 1e9 : s.t, 0.4, v.pos, 7, false);
+      ctx.restore();
     }
 
     var WORLDS = { table: table, basketball: basketball, car: car, moon: moon, string: string, weights: weights, runner: runner, jump: jump, feather: feather, hammer: hammer };
@@ -613,10 +615,11 @@
       view.pen = pen; view.br = view.small ? 13 : 15;
       var o = deep.render(s, view, palette(next), palette(settled), next === settled ? 1 : f, palette), p = palette(next);
       ctx.clearRect(0, 0, W, H);
-      if (!view.small && next && view.L > 40) { // a plain margin for the words, like the edge of a print
-        var edge = view.L - 12;
+      if (next) { // plain margins for the words, like the edge of a print
+        var edge = !view.small && view.L > 40 ? view.L - 12 : 0, top = view.T < 20 ? -20 : Math.max(view.T - 10, H < 480 ? 50 : 0);
         ctx.save(); if (o.flood) { T.circle(o.flood.x, o.flood.y, o.flood.r); ctx.clip(); }
-        ctx.fillStyle = p.sky; ctx.fillRect(0, 0, edge, H); T.stroke(p.ink, pen); T.line(edge, -9, edge, H + 9);
+        ctx.fillStyle = p.sky; ctx.fillRect(0, 0, W, top); ctx.fillRect(0, 0, edge, H); T.stroke(p.ink, pen);
+        ctx.beginPath(); ctx.moveTo(W + 9, top); ctx.lineTo(edge || -9, top); if (edge) ctx.lineTo(edge, H + 9); ctx.stroke();
         ctx.restore();
       }
       if (o.flood && o.flood.r > 1) { T.stroke(p.ink, pen); T.circle(o.flood.x, o.flood.y, o.flood.r); ctx.stroke(); }

@@ -224,6 +224,16 @@ const tests = {
     await page.dblclick('#live'); await page.waitForTimeout(100); for (let i = 0; i < 2; i++) await page.dblclick('#next').catch(() => {});
     await page.waitForTimeout(200); assert.deepEqual(t.log.errors, []); await t.close();
   },
+  async 'the How it works page reads drawings live and shows the results'(b, size) {
+    const t = await open(b, size), { page } = t;
+    await page.click('.inside'); await page.waitForFunction(() => document.getElementById('score') && document.getElementById('score').textContent, null, { timeout: 9000 }); await t.snap('i-inside');
+    assert.match(await page.textContent('#demoSay'), /^It was The|^It was Our/); assert.equal(await page.locator('.bar-row').count(), 9);
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('[data-n]')].filter((e) => !e.textContent).length), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.click('#demoNext'); assert.equal(await page.textContent('#demoSay'), '');
+    await page.locator('#dotsStage').scrollIntoViewIfNeeded(); await page.locator('#dotsStage').click({ position: { x: 8, y: 8 } }); assert.match(await page.textContent('#dotsSay'), /Our Universe: read right/);
+    await page.click('.back'); await t.until('draw'); assert.deepEqual(t.log.errors, []); assert.ok(t.log.requests.every((u) => u.startsWith('file:') || u.startsWith('data:'))); await t.close();
+  },
   async 'nothing overflows sideways and buttons are big enough'(b, size) {
     const t = await open(b, size), { page } = t;
     const check = async (n) => { const bad = await page.evaluate(() => { const out = []; if (document.documentElement.scrollWidth > innerWidth) out.push('page scrolls sideways'); const p = document.getElementById('panel'); if (p.scrollWidth > p.clientWidth + 1) out.push('panel scrolls sideways'); for (const b of document.querySelectorAll('#panel button, #panel label')) { const r = b.getBoundingClientRect(); if (r.width && r.height < 43.5) out.push(`${b.textContent.trim()} is ${r.height.toFixed(0)}px tall`); } const main = [...document.querySelectorAll('.primary')].find((b) => b.offsetParent); if (main) { const r = main.getBoundingClientRect(); if (r.bottom > innerHeight + 1 || r.top < 0) out.push(`main button off screen: ${main.textContent}`); } return out; }); assert.deepEqual(bad, [], `${n}: ${bad}`); };

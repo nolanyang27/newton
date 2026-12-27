@@ -53,4 +53,4 @@ for (const [name, make] of Object.entries(CASES)) {
   }
   console.log(`  ${name.padEnd(32)} ${(ok / 10).toFixed(1)}%${again ? `, asked to draw again ${(again / 10).toFixed(1)}%` : ''}`);
 }
-if (FINAL) require('fs').writeFileSync(require('path').join(__dirname, 'results/questions.json'), JSON.stringify(OUT));
+if (FINAL || process.env.KEEP) require('fs').writeFileSync(require('path').join(__dirname, 'results/questions.json'), JSON.stringify(OUT));

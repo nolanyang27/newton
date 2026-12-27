@@ -43,7 +43,7 @@
   }
   function finish() {
     const { d } = now, read = Net.infer(d), simple = P.nearestTemplate(d), chances = Net.read(d.stroke, { flashes: d.flashes }).p;
-    now.stage = 9; show(chances, d.id);
+    now.done = true; show(chances, d.id);
     const net = read.top[0].id, truth = WL.NAMES[d.id];
     tally.n++; tally.net += net === d.id; tally.simple += simple === d.id;
     $('demoSay').textContent = `It was ${truth}. The network ${net === d.id ? 'got it' : `said ${WL.NAMES[net]}`}. The simple method ${simple === d.id ? 'got it' : `said ${WL.NAMES[simple]}`}.`;
@@ -58,10 +58,10 @@
       const top = oy - H * k + 11; ctx.beginPath(); ctx.moveTo(8, top); ctx.lineTo(ox, top); ctx.moveTo(ox - 12, top); ctx.lineTo(ox - 12, oy + 4); ctx.stroke();
       ctx.strokeStyle = PEN; ctx.lineWidth = 4; ctx.beginPath(); now.line.slice(0, n).forEach((p, i) => { const [x, y] = at(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
       now.d.flashes.slice(0, flashes).forEach((p, i) => { const [x, y] = at(p); ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fillStyle = PEN; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = PAPER; ctx.stroke(); ctx.fillStyle = PAPER; ctx.font = '700 13px "National Park", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i + 1, x, y + 1); });
-      if (now.stage < 9) {
+      if (!now.done) {
         const stage = n < 90 ? Math.floor(n / 6) : 20 + flashes; // read again as the line grows and as each flash lands
         if (flashes === 3 && e > 2.9) finish();
-        else if (stage !== now.stage) { now.stage = stage; show(Net.read(n < 90 ? now.line.slice(0, n) : now.d.stroke, { done: n >= 90, flashes: now.d.flashes.slice(0, flashes) }).p); if (now.stage === 9) now.stage = 8; }
+        else if (stage !== now.stage) { now.stage = stage; show(Net.read(n < 90 ? now.line.slice(0, n) : now.d.stroke, { done: n >= 90, flashes: now.d.flashes.slice(0, flashes) }).p); }
       }
     }
     requestAnimationFrame(frame);

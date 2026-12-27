@@ -2,7 +2,7 @@
   "name": "newton",
   "version": "1.0.0",
   "private": true,
-  "description": "Draw how a ball falls. Live in the universe you just drew.",
+  "description": "Draw how a ball falls. Newton finds the law of motion you drew and runs whole worlds on it.",
   "scripts": {
     "start": "npx --yes http-server@14.1.1 app -p 8080 -c-1",
     "test": "node --test tests/*.test.js",

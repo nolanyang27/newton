@@ -9,7 +9,7 @@ const { makeSet, nearestTemplate } = require('../app/practice.js');
 const [which = 'dev', kind = 'normal', n] = process.argv.slice(2);
 const per = Number(n || (which === 'final' ? 250 : 80)), seed = { dev: 5000, final: 20261227 }[which] + { pen: 0, normal: 1, shaky: 2, doodles: 3 }[kind];
 const pct = (a, b) => `${(100 * a / (b || 1)).toFixed(1)}% (${a}/${b})`, best = (p) => p.indexOf(Math.max(...p));
-const RESULTS = path.join(__dirname, 'results'), keep = (out) => { if (which === 'final') { require('fs').mkdirSync(RESULTS, { recursive: true }); require('fs').writeFileSync(path.join(RESULTS, `${kind}.json`), JSON.stringify(out)); } };
+const RESULTS = path.join(__dirname, 'results'), keep = (out) => { if (which === 'final' || process.env.KEEP) { require('fs').mkdirSync(RESULTS, { recursive: true }); require('fs').writeFileSync(path.join(RESULTS, `${kind}.json`), JSON.stringify(out)); } };
 const data = (f) => path.join(__dirname, 'data', f);
 
 /** Steady everyday drawing, with a real person's wobble bent around the path at 1 to 3 times its size. */

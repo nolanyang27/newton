@@ -43,7 +43,7 @@
 
   <section>
     <h2>Why a line needs flashes</h2>
-    <p>A line shows where the ball goes, but not when. Several laws can leave the same line. With the line alone the network&rsquo;s first choice is right <b data-n="line"></b> of the time. With three flashes it is right <b data-n="first"></b> of the time.</p>
+    <p>A line shows where the ball goes, but not when. Several laws can leave the same line. With the line alone the network&rsquo;s first choice is right <b data-n="line">58.5%</b> of the time. With three flashes it is right <b data-n="first">95.8%</b> of the time.</p>
     <p>While you draw, the dots behind your line are 400 universes: 12 laws, with their details set differently in each. The network checks them ten times a second and drops the ones your line has ruled out.</p>
   </section>
 
@@ -52,34 +52,34 @@
     <p>Three methods read the same simulated drawings. We opened this test once, after training ended.</p>
     <figure class="bars" id="bars"></figure>
     <table class="numbers">
-      <caption>First choice right, out of <b data-n="n"></b> simulated drawings in each test</caption>
+      <caption>First choice right, out of <b data-n="n">720</b> simulated drawings in each test</caption>
       <thead><tr><th scope="col">Test</th><th scope="col">Neural network</th><th scope="col">Our older method</th><th scope="col">Closest picture</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Wobble from real pens</th><td data-n="pen.network"></td><td data-n="pen.older"></td><td data-n="pen.closest"></td></tr>
-        <tr><th scope="row">Normal hand</th><td data-n="normal.network"></td><td data-n="normal.older"></td><td data-n="normal.closest"></td></tr>
-        <tr><th scope="row">Very shaky hand</th><td data-n="shaky.network"></td><td data-n="shaky.older"></td><td data-n="shaky.closest"></td></tr>
+        <tr><th scope="row">Wobble from real pens</th><td data-n="pen.network">95.8%</td><td data-n="pen.older">88.1%</td><td data-n="pen.closest">67.6%</td></tr>
+        <tr><th scope="row">Normal hand</th><td data-n="normal.network">98.3%</td><td data-n="normal.older">95.6%</td><td data-n="normal.closest">77.8%</td></tr>
+        <tr><th scope="row">Very shaky hand</th><td data-n="shaky.network">84.3%</td><td data-n="shaky.older">80.1%</td><td data-n="shaky.closest">67.6%</td></tr>
       </tbody>
     </table>
     <p>Guessing would be right 8.3% of the time. &ldquo;Closest picture&rdquo; keeps one picture of each law and picks the nearest.</p>
-    <p>It also knows when to stop. It turned away <b data-n="away"></b> of <b data-n="awayN"></b> scribbles that follow no law. When it named one law on the real-pen test, it was right <b data-n="named"></b> of the time. When two laws are close, it shows both and asks.</p>
+    <p>It also knows when to stop. It turned away <b data-n="away">100</b> of <b data-n="awayN">100</b> scribbles that follow no law. When it named one law on the real-pen test, it was right <b data-n="named">98.6%</b> of the time. When two laws are close, it shows both and asks.</p>
   </section>
 
   <section aria-labelledby="dotsHead">
     <h2 id="dotsHead">Every one of those drawings</h2>
-    <p>Each dot is one drawing from the real-pen test. Across: the law it was drawn from. Down: the law the network chose. Dots on the diagonal are right.</p>
-    <figure class="dots"><canvas class="dots-stage" id="dotsStage" role="img" aria-label="Grid of 12 true laws by 12 chosen laws. Most dots lie on the diagonal."></canvas><figcaption id="dotsSay">Point at a square to see what is in it.</figcaption></figure>
+    <p>Each dot is one drawing from the real-pen test. Across: the law it was drawn from. Down: the law the network chose. Both run from Our Universe to The Rocket, in the same order as the list above. Dots on the diagonal are right.</p>
+    <figure class="dots"><canvas class="dots-stage" id="dotsStage" role="img" aria-label="Grid of 12 true laws by 12 chosen laws. Most dots lie on the diagonal."></canvas><figcaption id="dotsSay">Point at a square or tap it to see what is in it.</figcaption></figure>
   </section>
 
   <section>
     <h2>How it was trained</h2>
-    <p>From nothing. No pretrained model and no outside service. The physics engine made <b data-n="train"></b> million drawings of balls under random laws. We bent, shook and mistimed each one the way hands do. Most of the wobble came from real pens: strokes that <b data-n="pens"></b> drawings of a &ldquo;line&rdquo; left in Google&rsquo;s open Quick, Draw! collection. People whose strokes are in the test were kept out of training.</p>
-    <p>The network has <b data-n="weights"></b> adjustable numbers in four layers. It takes in 32 points on your line, its length and up to three flashes. It gives back the chance of each law, the chance that no law fits, and an estimate of the details, such as how long a push lasts. It runs in your browser, and your drawing never leaves your device.</p>
+    <p>From nothing. No pretrained model and no outside service. The physics engine made <b data-n="train">3.9</b> million drawings of balls under random laws. We bent, shook and mistimed each one the way hands do. Most of the wobble came from real pens: strokes that <b data-n="pens">77,000</b> drawings of a &ldquo;line&rdquo; left in Google&rsquo;s open Quick, Draw! collection. People whose strokes are in the test were kept out of training.</p>
+    <p>The network has <b data-n="weights">121,621</b> adjustable numbers in four layers. It takes in 32 points on your line, its length and up to three flashes. It gives back the chance of each law, the chance that no law fits, and an estimate of the details, such as how long a push lasts. It runs in your browser, and your drawing never leaves your device.</p>
   </section>
 
   <section>
     <h2>The second look</h2>
     <p>Someone can draw the table drop perfectly and still believe that heavy things fall faster. One ball can&rsquo;t show that. So after a right drawing, Newton asks up to two more questions. It starts from how common each wrong idea was in published studies of college students, updates on what you drew, and picks the question most likely to catch something.</p>
-    <p>With simulated learners who hold a hidden wrong idea, its two questions caught <b data-n="ask.ours"></b>. Two random questions caught <b data-n="ask.random"></b>. The best fixed order caught just as many, so the choice of questions matters more than personalizing their order. How these ideas go together in one person is our assumption.</p>
+    <p>With simulated learners who hold a hidden wrong idea, its two questions caught <b data-n="ask.ours">94.7%</b>. Two random questions caught <b data-n="ask.random">85.6%</b>. The best fixed order caught just as many, so the choice of questions matters more than personalizing their order. How these ideas go together in one person is our assumption.</p>
   </section>
 
   <section>
