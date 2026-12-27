@@ -459,6 +459,7 @@
     const first = S.attempts.length === 1 && !S.won;
     S.won = true;
     list.hidden = S.attempts.length === 1;
+    text('winAsk', S.attempts[S.attempts.length - 1].picked ? 'You picked our universe' : 'You drew our universe');
     text('winMain', first ? 'Now break it' : 'Start over');
     text('winOther', nextQuestion(3) ? 'One more question' : first ? 'Start over' : 'Try another law');
     text('winSay', `Motion keeps going. Weight keeps adding speed. Both happen at once. That one law runs all ${['', '', '', 'three', 'four', 'five', 'six'][S.worlds.length]} worlds.`);

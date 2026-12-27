@@ -263,7 +263,7 @@ const tests = {
     await page.click(/Keeps going/.test(await page.textContent('#pairA')) ? '#pairA' : '#pairB'); await t.until('law');
     assert.equal(await t.heading(), 'Our Universe'); assert.equal(await page.textContent('#lawNote'), 'You chose');
     await page.click('#live'); await t.rightTwice(); for (let i = 0; i < 3; i++) await t.next();
-    await t.until('win'); await page.click('[data-answer="b"]'); await page.click('#winMain'); await t.until('more');
+    await t.until('win'); assert.equal(await t.heading(), 'You picked our universe'); await page.click('[data-answer="b"]'); await page.click('#winMain'); await t.until('more');
     await t.pen(WL.tableDrop(WL.makeLaw('keep', 'accel'), 2, 80, { height: 1.568 })); await page.click('#moreGo'); await t.until('end'); await page.waitForTimeout(400); await t.snap('c-end');
     assert.equal(await t.heading(), 'You picked our universe'); assert.deepEqual(t.log.errors, []); await t.close();
   },
@@ -280,7 +280,7 @@ const tests = {
     await t.drawLaw('keep-steady', 2); await t.until('law'); await page.click('#live'); for (let i = 0; i < 3; i++) await t.next();
     await t.until('change'); assert.equal(Code.read(await page.textContent('#changeCode')).first, 'keep-steady');
     await page.click('#changeDraw'); await t.drawLaw('keep-accel', 2); await t.until('law'); await page.click('#live'); await t.rightTwice(); for (let i = 0; i < 3; i++) await t.next();
-    await t.until('win'); await page.click('[data-answer="b"]'); await page.click('#winMain'); await t.until('more'); await page.waitForTimeout(400); await t.snap('e-table');
+    await t.until('win'); assert.equal(await t.heading(), 'You drew our universe'); await page.click('[data-answer="b"]'); await page.click('#winMain'); await t.until('more'); await page.waitForTimeout(400); await t.snap('e-table');
     await t.pen(WL.tableDrop(WL.makeLaw('keep', 'accel'), 2, 80, { height: 1.568 })); await page.waitForTimeout(700); await t.snap('e-right'); assert.match(await t.heading(), /1\.4 times/);
     await page.click('#moreGo'); await t.until('end'); await page.waitForTimeout(400); await t.snap('e-end'); assert.equal(await t.heading(), 'You changed your universe');
     const c = Code.read(await page.textContent('#endCode')); assert.deepEqual([c.first, c.last, c.won, c.test], ['keep-steady', 'keep-accel', true, true]); assert.deepEqual(c.hidden, { weights: null, string: null });
