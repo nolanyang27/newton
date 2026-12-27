@@ -109,6 +109,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 .samples { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .samples .chip { font-size: 1rem; }
 
+/* Buttons above the controls have nothing to cover, and the law screen's bar waits for the flood to pass. */
+.step[data-step="change"] .actions, .step[data-step="worlds"] .actions { position: static; background: none; }
+.step[data-step="law"] .actions { animation: after-flood 0.95s step-end; }
+@keyframes after-flood { from { background: transparent; } }
+
 /* ---------- Law ---------- */
 .law { display: grid; gap: 1rem; }
 .law-name { font-weight: 800; font-size: clamp(2.5rem, 4.6vw, 4.25rem); line-height: 0.95; letter-spacing: -0.03em; text-wrap: balance; }
@@ -173,6 +178,7 @@ input[type="range"]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-ra
   .step { gap: 0.8rem; }
   .ask { font-size: 2.375rem; }
   .law-name { font-size: 2.875rem; }
+  .primary { padding-inline: 1.3rem; }
   .attempts li { width: 6rem; font-size: 0.9375rem; }
   .attempts canvas { width: 6rem; height: 4.5rem; }
 }

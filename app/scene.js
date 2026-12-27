@@ -163,6 +163,7 @@
       var u = v.small ? 0.55 : clamp(v.ah / 700, 0.5, 1);
       if (s.world === 'basketball') T.cloud(p, v.L + v.aw * 0.17 + drift, v.T + v.ah * 0.12, u * 0.9);
       else if (s.world === 'car') T.cloud(p, v.L + v.aw * 0.7 + drift, v.T + (v.floor - v.T) * 0.74, u * 0.75);
+      else if (v.ah < 230) T.cloud(p, v.L + v.aw * 0.84, v.T + v.ah * 0.16, 0.42);
       else { T.cloud(p, v.L + v.aw * 0.62 + drift, v.T + v.ah * 0.16, u); T.cloud(p, v.L + v.aw * 0.87 - drift, v.T + v.ah * 0.32, u * 0.7); }
     }
 
