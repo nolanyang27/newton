@@ -1,7 +1,5 @@
 # Newton: draw your universe
 
-![A table, a red ball and a drawn path, next to a sky colored by the law it implies](app/preview.jpg)
-
 Draw how you think a ball falls off a table. Newton works out which law of motion your drawing implies, then runs whole worlds on that law: a free throw, two braking cars, the Moon. Watch your idea break, change it, and try again until the sky turns blue.
 
 ## Try it in 30 seconds
@@ -50,7 +48,7 @@ To train it again, see the first lines of the files in `train/`: `strokes.py`, t
 | tests/ | tests, the held-out results and what they were scored on |
 | worlds3d/ | source of app/world3d.js |
 
-To host it, upload the `app` folder anywhere that serves plain files, then set the full address of `preview.jpg` in the `og:image` line of index.html.
+To host it, upload the `app` folder anywhere that serves plain files, then put a `preview.jpg` (1200 x 630) next to index.html and set its full address in the `og:image` line.
 
 ## Credits
 Pen strokes from Google's Quick, Draw! dataset (CC BY 4.0), three.js (MIT) and the National Park typeface (OFL). Every source, for data and for facts: [CREDITS.md](CREDITS.md).
