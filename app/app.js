@@ -719,7 +719,6 @@
     for (const w of S.worlds) document.querySelector(`.world[data-world="${w}"]`).dataset.result = S.results[w].outcome;
     if (S.law.id === OURS && S.won) home(); else if (S.law.id === OURS && S.drawn) win(); else if (S.law.id === OURS) { if (unsettled()) retry(); else startDraw(true); } else startChange();
   };
-  $('home').onclick = (e) => { e.preventDefault(); restart(); };
   const explore = () => { pickRule('sideways', 'fade'); startChange(); };
   for (const id of ['winMain', 'winOther', 'endMain', 'endOther']) $(id).onclick = () => ({ 'Now break it': breakIt, 'One last test': () => startMore('test'), 'One more question': () => { setLaw(ours, lastDraw().v, EDGE); S.drawn = true; askNext(3); S.probe.fixed = true; }, 'Start over': restart, 'Try another law': explore })[$(id).textContent]();
   document.querySelector('.worlds').addEventListener('keydown', (e) => {

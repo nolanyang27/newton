@@ -4,7 +4,7 @@ const path = require('path'), fs = require('fs'), assert = require('node:assert/
 const { execSync } = require('child_process');
 let pw; try { pw = require('playwright'); } catch (_) { pw = require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); }
 const WL = require('../app/engine.js');
-const URL = 'file://' + path.resolve(__dirname, '../app/index.html'), OUT = process.argv[2] !== "-" && process.argv[2], ONLY = new RegExp(process.argv[3] || ".");
+const URL = 'file://' + path.resolve(__dirname, '../app/lab.html'), OUT = process.argv[2] !== "-" && process.argv[2], ONLY = new RegExp(process.argv[3] || ".");
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 
 const SIZES = { laptop: [1366, 768], small: [1280, 640], phone: [390, 844], tiny: [360, 640], tablet: [768, 1024], sideways: [844, 390] };
@@ -295,11 +295,11 @@ const tests = {
     await page.fill('#why', '<b>x</b>'.repeat(40)); await page.click('#endMain'); await t.until('draw'); assert.deepEqual(t.log.errors, []); assert.ok(t.log.requests.every((u) => u.startsWith('file:') || u.startsWith('data:'))); await t.close();
   },
   async 'the class page reads a messy paste, shows a made-up class, and opens a universe'(b, size) {
-    const t = await open(b, size), { page } = t; await page.goto(URL.replace('index.html', 'class.html'));
+    const t = await open(b, size), { page } = t; await page.goto(URL.replace('lab.html', 'class.html'));
     await page.fill('#codes', '<img src=x onerror=alert(1)> \u202e hello 1234-5678 '.repeat(300)); assert.match(await page.textContent('#found'), /No codes|mistyped/); assert.equal(await page.isVisible('#result'), false);
     await page.click('#sample'); await page.waitForTimeout(300); await t.snap('t-class'); assert.equal(await page.isVisible('#madeUp'), true); assert.match(await page.textContent('#found'), /24 students/);
     assert.equal(await page.locator('.student').count(), 24); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    const link = await page.getAttribute('.plan a', 'href'); await page.goto(URL.replace('index.html', link)); await t.until('worlds'); assert.equal(await page.evaluate(() => document.body.dataset.world), link.split('.').pop());
+    const link = await page.getAttribute('.plan a', 'href'); await page.goto(URL.replace('lab.html', link)); await t.until('worlds'); assert.equal(await page.evaluate(() => document.body.dataset.world), link.split('.').pop());
     assert.deepEqual(t.log.errors, []); assert.ok(t.log.requests.every((u) => u.startsWith('file:') || u.startsWith('data:'))); await t.close();
   },
   async 'the How it works page reads drawings live and shows the results'(b, size) {

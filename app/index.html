@@ -6,7 +6,6 @@
 <title>Newton: draw what happens next</title>
 <meta name="description" content="Drag a ball off a table, see where the real one goes, and find out why. One step at a time.">
 <meta name="theme-color" content="#cfe8fb">
-<link rel="preload" href="fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="path.css">
 </head>
 <body>
@@ -18,10 +17,12 @@
 <main class="panel" id="panel" aria-live="polite">
   <h1 id="ask" tabindex="-1"></h1>
   <p id="say"></p>
+  <p id="note" class="note" hidden></p>
 </main>
 <div class="actions" id="actions">
   <div class="choices" id="choices" hidden></div>
   <button class="go" id="go" type="button" hidden></button>
+  <p class="links" id="links" hidden><span id="code" hidden></span> <a href="class.html">Use it with a class</a> <a href="inside.html">How Newton works</a></p>
   <button class="how" id="how" type="button" hidden aria-expanded="false">How did it know?</button>
 </div>
 <section class="know" id="know" hidden aria-label="How Newton read your line">
@@ -36,7 +37,12 @@
 <script src="reader-weights.js"></script>
 <script src="reader.js"></script>
 <script src="ideas.js"></script>
+<script src="ask.js"></script>
+<script src="code.js"></script>
+<script src="lessons.js"></script>
 <script src="path-words.js"></script>
+<script src="path-picture.js"></script>
+<script src="path-worlds.js"></script>
 <script src="path.js"></script>
 </body>
 </html>

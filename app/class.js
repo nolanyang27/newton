@@ -97,7 +97,7 @@
         const bars = el('ul', 'split'); for (const [k, count] of groups) { const li = el('li'); li.style.setProperty('--share', `${100 * count / r.n}%`); li.append(el('span', '', NAME[k] || 'Hangs still'), el('b', '', String(count))); bars.append(li); }
         step(`Start with the ${first.name === 'Basketball' ? 'basketball shot' : first.name === 'Car' ? 'braking cars' : 'Moon'}`, 'Your class\u2019s universes disagree about it most. Ask for a show of hands, then run it.', bars);
       } else step('Start with the basketball shot', 'Ask for a show of hands, then run it.');
-      if (most) { const a = el('a', 'quiet', `Run it in ${WL.NAMES[most]}, your class\u2019s most common one`); a.href = `index.html#${most}.${first.world}`; a.target = '_blank'; a.rel = 'noopener'; plan.lastElementChild.append(a); }
+      if (most) { const a = el('a', 'quiet', `Run it in ${WL.NAMES[most]}, your class\u2019s most common one`); a.href = `lab.html#${most}.${first.world}`; a.target = '_blank'; a.rel = 'noopener'; plan.lastElementChild.append(a); }
       if (r.pairs.length) {
         const list = el('ul', 'pairs'); r.pairs.forEach(([a, b]) => { const li = el('li'); li.append(el('span', 'code', a.code), el('span', '', WL.NAMES[a.first]), el('span', 'code', b.code), el('span', '', WL.NAMES[b.first])); list.append(li); });
         step('Pair people who disagree', `Each pair drew two different universes. Give them two minutes to convince each other. Put this list on the board so students can find their own code.${r.alone.length ? ` ${some(r.alone.length, 'student')} left over: ${r.alone.map((c) => c.code).join(', ')}.` : ''}`, list);
