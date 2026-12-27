@@ -48,7 +48,7 @@ Same final set, normal hand, same engine with the three flashes removed: 95.0% f
 |---|---|
 | Automated checks | 34 engine tests; 32 browser runs (12 scenarios, laptop and phone, two of them at 6 screen sizes) |
 | Time to read a drawing | 3 ms on our test machine (a 4-core cloud server, not a phone) |
-| Total page size, everything | 128 KB uncompressed, 7 files, no libraries |
+| Total page size, everything | 202 KB uncompressed, 8 files (75 KB of it is the picture for shared links, which the page itself doesn't load), no libraries |
 | Network requests after load | 0 |
 
 ## What went wrong while building (real, for "Challenges")
