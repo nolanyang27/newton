@@ -106,7 +106,9 @@
     if (fall === 'wait' || fall === 'free') x.order = clamp(d[3], 0.8, 3.4);
     if (fall === 'wait') { x.wait = clamp(d[4], 0.04, 0.32); if (Math.abs(x.order - 2) < 0.12) x.order = 2; if (Math.abs(x.order - 1) < 0.12) x.order = 1; }
     if (hold) x.hold = clamp(d[5], 0.15, 1.3);
-    return Object.assign(WL.makeLaw(side, fall === 'free' ? (x.order < 2 ? 'steady' : 'accel') : fall, x), { kind });
+    const law = Object.assign(WL.makeLaw(side, fall === 'free' ? (x.order < 2 ? 'steady' : 'accel') : fall, x), { kind });
+    law.id = nameOf(law); // a rule between the named ones goes by the nearest name, and never by ours
+    return law;
   }
   /** Draw n universes that could have made this drawing, each as likely to appear as it is likely to be true. */
   function sample(r, n, { seed = 1, kinds = null } = {}) {
@@ -120,6 +122,7 @@
 
   /* ---------- from possible universes to one answer ---------- */
   const OURS = 2 * 4, SURE = 0.8, DOUBT = 0.25;
+  const ENOUGH = 0.32, SLIM = 0.15; // when both readings say ours: how sure the second must be to agree, or to ask
   const HALF = Math.ceil(MOMENTS.length / 2) - 1; // the middle moment, at half time
   /** The nearest of the 12 named laws. Between orders 1 and 2 the name goes to the closer curve; only the real thing is called ours. */
   function nameOf(law) {
@@ -174,9 +177,11 @@
     if (first.reason === 'up' || first.reason === 'back') return out;
     if (first.status === 'unknown') return d.status === 'law' && !d.ours && look.kinds[NOTHING] < 0.2 ? use(d.id, false) : out;
     if (first.status === 'law' && first.law.id === 'keep-accel') {
-      if (d.ourChance >= DOUBT) return use('keep-accel', true);
-      const other = d.top.find((t) => t.id !== 'keep-accel');
-      return other ? use(other.id, false) : out;
+      if (d.ourChance >= ENOUGH) return use('keep-accel', true);
+      const other = d.top.find((t) => t.id !== 'keep-accel'), mine = first.top[0];
+      if (!other) return out;
+      if (d.ourChance >= SLIM) return { ...out, status: 'pair', pair: [mine, { id: other.id, law: other.law, v: other.law.speed, p: other.p }] };
+      return use(other.id, false);
     }
     if (first.status === 'law') return use(first.law.id, d.id === first.law.id ? d.exact : false);
     return out;

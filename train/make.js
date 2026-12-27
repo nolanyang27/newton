@@ -9,6 +9,7 @@ const r = D.rng(seed), pen = D.loadPen(`${data}/line-train.f32`, 0, 77000), dood
 /* answers: 0 kind (0-15 sideways x falling, 16 bent, 17 follows nothing), 1 stops at once, 2 lasts (0 distance, 1 time, 2 longer), 3 speed holds it up,
    4 the second line follows the same law, 5-10 log speed, log tau, log drop, order, wait, hold (NaN when they don't apply),
    11-17 share of the way sideways, 18-24 share of the way down, 25 log2 of last over first sideways step (NaN: no sideways motion) */
+const BENT = 0.08 + +(process.env.BENT || 0.3); // share of drawings whose motion has no name
 const ANS = 26, W = Reader.SIZE + ANS, buf = new Float32Array(count * W);
 for (let i = 0; i < count; i++) {
   const row = buf.subarray(i * W, (i + 1) * W), a = row.subarray(Reader.SIZE).fill(NaN), u = r.u();
@@ -18,7 +19,7 @@ for (let i = 0; i < count; i++) {
     else Reader.features({ stroke: d.stroke, flashes: d.flashes.slice(0, k < 0.4 ? 0 : 3) }, row.subarray(0, Reader.SIZE));
     a[0] = 17; continue;
   }
-  const bent = u < 0.23, src = bent ? L.bent(r) : L.law(r), reach = r.in(0.22, 1.35), run = L.runOf(src, reach), hand = D.randomHand(r), d = L.drawRun(run, hand, r, pen), l = src.law, k = r.u();
+  const bent = u < BENT, src = bent ? L.bent(r) : L.law(r), reach = r.in(0.22, 1.35), run = L.runOf(src, reach), hand = D.randomHand(r), d = L.drawRun(run, hand, r, pen), l = src.law, k = r.u();
   let see;
   if (k < 0.22) see = { stroke: WL.pinStart(d.raw.slice(0, Math.max(3, Math.round(d.raw.length * r.in(0.08, 0.98))))), done: false };
   else if (k < 0.3) see = { stroke: d.stroke };

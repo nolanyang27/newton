@@ -99,7 +99,7 @@
     setLaw(null);
     go('draw');
   }
-  const hint = (law) => W.HINT[law.rule] || W.HINT[law.sideways] || W.HINT[law.falling] || '';
+  const hint = (law) => W.HINT[law.rule] || W.HINT[law.sideways] || W.HINT[law.id.split('-')[1]] || '';
 
   /* ---------- 1. draw ---------- */
   function finishInk() {
@@ -289,6 +289,7 @@
     for (const b of document.querySelectorAll('.world')) b.dataset.result = 'wait';
     openWorld(first, true);
   }
+  const tooSoon = () => elapsed() < 0.35; // the second half of a double click must not skip a world
   const toSee = () => S.worlds.slice(0, S.tour).filter((w) => !S.seen.has(w));
   function openWorld(world, stepIn) {
     S.world = world; S.dial = null; S.seen.add(world);
@@ -336,7 +337,7 @@
 
   /** The same world in other universes that also fit their drawing: how many end the same way? */
   function fan(world) {
-    if (!S.pool || S.dial) return null;
+    if (!S.pool || S.pool.length < 5 || S.dial) return null; // too few to say anything
     if (!S.fans[world]) {
       const all = S.pool.slice(0, 20).map((law) => WL[world](law)), same = all.filter((r) => W.callOf(world, r) === W.callOf(world, S.results[world])).length;
       S.fans[world] = { runs: world === 'car' ? null : all.slice(0, 10).map((r) => r.run), same, of: all.length };
@@ -678,13 +679,14 @@
     else if (b.dataset.go === 'redraw') startDraw(true);
     else if (b.dataset.go === 'misread') misread();
     else if (b.dataset.guess) { if (S.step !== 'law') return; S.calls.moon = b.dataset.guess; enterWorlds('moon'); }
-    else if (b.dataset.call) { const w = toSee()[0]; if (!w) return; settle(); S.calls[w] = b.dataset.call; openWorld(w); }
+    else if (b.dataset.call) { const w = toSee()[0]; if (!w || tooSoon()) return; settle(); S.calls[w] = b.dataset.call; openWorld(w); }
     else if (b.dataset.world) openWorld(b.dataset.world);
     else if (b.dataset.answer) answer(b);
   });
   $('find').onclick = find;
-  $('pairA').onclick = () => accept(S.read.pair[0].law, S.read.pair[0].v);
-  $('pairB').onclick = () => accept(S.read.pair[1].law, S.read.pair[1].v);
+  const pick = (i) => { if (S.step !== 'pair') return; const p = S.read.pair[i], id = Reader.nameOf(p.law); accept(p.law, p.v, { exact: true, pool: S.read.pool.filter((l) => Reader.nameOf(l) === id) }); };
+  $('pairA').onclick = () => pick(0);
+  $('pairB').onclick = () => pick(1);
   $('moveFlashes').onclick = () => { S.active = -1; flashChanged(); go('flash'); };
   $('testMore').onclick = () => { if (S.step === 'law' && S.law) startMore('guess'); };
   $('moreGo').onclick = moreGo;
@@ -695,7 +697,7 @@
   $('probeAgain').onclick = () => { S.probe.at = clock; S.probe.ink = []; };
   $('again').onclick = () => startRun(S.shown);
   $('next').onclick = () => {
-    if (S.step !== 'worlds') return;
+    if (S.step !== 'worlds' || tooSoon()) return;
     settle();
     const left = toSee();
     if (left.length) return openWorld(left[0]);

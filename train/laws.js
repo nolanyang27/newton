@@ -30,8 +30,8 @@ function law(r) {
 
 /** A smooth random bend of a law's speeds: each speed is multiplied by a slow wave. */
 function bent(r) {
-  const base = law(r).law, wave = (a) => { const k = [0, 1, 2].map((i) => a * r.n() / (1 + i)), q = r.in(0, 6.3); return (s) => Math.exp(k[0] * (s - 0.5) * 2 + k[1] * Math.sin(3.1 * s + q) + k[2] * Math.sin(6.3 * s + 2 * q)); };
-  const f = wave(r.in(0.2, 0.7)), g = wave(r.in(0.2, 0.7)), n = 80, run = [{ t: 0, x: 0, y: 0 }];
+  const base = law(r).law, wave = (a) => { const k = [0, 1, 2, 3].map((i) => a * r.n() / (1 + 0.7 * i)), q = [0, 1, 2].map(() => r.in(0, 6.3)); return (s) => Math.exp(k[0] * (s - 0.5) * 2 + k[1] * Math.sin(3.1 * s + q[0]) + k[2] * Math.sin(6.3 * s + q[1]) + k[3] * Math.sin(11 * s + q[2])); };
+  const one = r.u(), f = wave(one < 0.3 ? 0 : r.in(0.2, 1.1)), g = wave(one > 0.7 ? 0 : r.in(0.2, 1.1)), n = 80, run = [{ t: 0, x: 0, y: 0 }];
   for (let i = 1; i <= n; i++) {
     const t = LAND * i / n, m = t - LAND / n / 2, p = run[i - 1], h = LAND / n;
     run.push({ t, x: p.x + WL.pushRate(base, m) * f(m / LAND) * h, y: p.y + WL.weightRate(base, m) * g(m / LAND) * h });

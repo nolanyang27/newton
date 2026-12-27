@@ -10,7 +10,8 @@ DATA = os.environ.get('DATA', os.path.join(os.path.dirname(os.path.abspath(__fil
 IN, ANS, KINDS, MIX, D, CURVE = 147, 26, 18, 3, 6, 15
 HEAD = KINDS + 1 + 3 + 1 + 1 + CURVE * 3; TRI = D * (D + 1) // 2; COND = 16 + 1 + 3 + 1; CLOUD = MIX * (1 + D + TRI)
 files = sorted(glob.glob(f'{DATA}/r/a*.f32'))
-rows = np.concatenate([np.fromfile(f, np.float32).reshape(-1, IN + ANS) for f in files])
+rows = np.empty((sum(os.path.getsize(f) for f in files) // 4 // (IN + ANS), IN + ANS), np.float32); at = 0
+for f in files: part = np.fromfile(f, np.float32).reshape(-1, IN + ANS); rows[at:at + len(part)] = part; at += len(part)
 val, rows = rows[-50000:], rows[:-50000]
 print('drawings', len(rows), 'widths', widths, flush=True)
 mean, sd = rows[:400000, :IN].mean(0), rows[:400000, :IN].std(0) + 1e-3
