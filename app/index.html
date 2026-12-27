@@ -1,211 +1,42 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Newton: draw your universe</title>
-<meta name="description" content="Draw how a ball falls off a table. Newton works out which law of motion your drawing implies, then runs a world on it.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Newton: draw your universe">
-<meta property="og:description" content="Draw how a ball falls. Then live in a universe where you&rsquo;re right.">
-<meta name="twitter:card" content="summary">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 10h11q12 2 14 18' fill='none' stroke='%2316264a' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='8' r='5' fill='%23c9200a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Newton: draw what happens next</title>
+<meta name="description" content="Drag a ball off a table, see where the real one goes, and find out why. One step at a time.">
+<meta name="theme-color" content="#cfe8fb">
+<link rel="preload" href="fonts/national-park.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="path.css">
 </head>
-<body data-step="draw">
-
+<body>
+<canvas id="stage" tabindex="0" role="application" aria-label="A ball at the edge of a table. Use the arrow keys to draw its path."></canvas>
 <header class="top">
-  <a class="brand" href="#" id="home">Newton</a>
-  <ol class="steps" aria-label="Steps">
-    <li data-for="draw">Draw</li>
-    <li data-for="flash">Time it</li>
-    <li data-for="law">Your law</li>
-    <li data-for="worlds">Live in it</li>
-    <li data-for="change">Change it</li>
-  </ol>
-  <a class="inside" href="inside.html">How it works</a>
+  <strong class="brand">Newton</strong>
+  <ol class="rail" id="rail" aria-label="Your progress"></ol>
 </header>
-
-<canvas id="stage" tabindex="0" role="img" aria-label="A ball at the edge of a table"></canvas>
-
-<main id="panel">
-
-  <div class="step" data-step="draw">
-    <h1 class="ask" tabindex="-1" id="drawAsk">Draw how the ball falls</h1>
-    <p class="say" id="drawSay">It rolls off the table. Draw the path you think it takes to the floor. Then live in a universe where you&rsquo;re right.</p>
-    <p class="say" id="drawHint" role="status"></p>
-    <p class="sr" id="drawOdds"></p>
-    <p class="note" id="sampleNote">Or use one of these ideas:</p>
-    <div class="samples" id="samples">
-      <button class="chip" type="button" data-sample="cliff">Cartoon cliff</button>
-      <button class="chip" type="button" data-sample="slant">Straight slant</button>
-      <button class="chip" type="button" data-sample="down">Straight down</button>
-    </div>
-  </div>
-
-  <div class="step" data-step="flash" hidden>
-    <h2 class="ask" tabindex="-1">Where is it at each flash?</h2>
-    <p class="say" id="flashSay"></p>
-    <p class="say" id="flashCount" role="status"></p>
-    <p class="sr" id="flashOdds"></p>
-    <div class="actions">
-      <button class="primary" type="button" id="find" disabled>Find my law</button>
-      <button class="quiet" type="button" data-go="redraw">Draw again</button>
-    </div>
-  </div>
-
-  <div class="step" data-step="pair" hidden>
-    <h2 class="ask" tabindex="-1">Which ball is yours?</h2>
-    <p class="say">These two laws come closest to your drawing. Pick the ball that moves the way you meant.</p>
-    <button class="answer" type="button" id="pairA"></button>
-    <button class="answer" type="button" id="pairB"></button>
-    <div class="actions"><button class="quiet" type="button" data-go="redraw">Neither, draw again</button></div>
-  </div>
-
-  <div class="step" data-step="unknown" hidden>
-    <h2 class="ask" tabindex="-1">I can&rsquo;t tell which law that is</h2>
-    <p class="say" id="unknownSay"></p>
-    <div class="actions">
-      <button class="primary" type="button" data-go="redraw">Draw again</button>
-      <button class="quiet" type="button" id="moveFlashes">Move my flashes</button>
-    </div>
-  </div>
-
-  <div class="step" data-step="law" hidden>
-    <div class="law">
-      <div class="law-top"><p class="note" id="lawNote">You drew</p><button class="quiet" type="button" data-go="misread" id="misread">Not what I meant</button></div>
-      <h2 class="law-name" tabindex="-1" id="lawName"></h2>
-      <div class="rules">
-        <p class="rule" data-axis="hidden" id="hiddenRule" hidden><span class="rule-label" id="hiddenLabel"></span><span class="rule-text" id="hiddenText"></span></p>
-        <p class="rule" data-axis="sideways"><span class="rule-label">Sideways motion</span><span class="rule-text" id="ruleSide"></span><span class="gauge" id="gaugeSide"><span class="gauge-bar" aria-hidden="true"></span><span class="gauge-text" id="gaugeSideText"></span></span></p>
-        <p class="rule" data-axis="falling"><span class="rule-label">Weight</span><span class="rule-text" id="ruleFall"></span><span class="gauge" id="gaugeFall"><span class="gauge-bar" aria-hidden="true"></span><span class="gauge-text" id="gaugeFallText"></span></span></p>
-      </div>
-      <p class="say" id="lawSay" hidden></p>
-    </div>
-    <div class="actions">
-      <button class="primary" type="button" id="live">Live in it</button>
-      <button class="quiet" type="button" id="testMore">Guess my next line</button>
-    </div>
-    <div class="check" id="guess" hidden>
-      <p class="say"><strong>Before you look:</strong> what will the Moon do now?</p>
-      <button class="answer" type="button" data-guess="orbit">Keep circling</button>
-      <button class="answer" type="button" data-guess="hit">Fall to Earth</button>
-      <button class="answer" type="button" data-guess="left">Fly away</button>
-    </div>
-  </div>
-
-  <div class="step" data-step="probe" hidden>
-    <p class="note" id="probeWhy"></p>
-    <h2 class="ask" tabindex="-1" id="probeAsk"></h2>
-    <p class="say" id="probeSay"></p>
-    <p class="say" id="probeHint" role="status"></p>
-    <div class="actions">
-      <button class="primary" type="button" id="probeGo" hidden></button>
-      <button class="quiet" type="button" id="probeAgain">Show it again</button>
-    </div>
-  </div>
-
-  <div class="step" data-step="more" hidden>
-    <h2 class="ask" tabindex="-1" id="moreAsk"></h2>
-    <p class="say" id="moreSay"></p>
-    <p class="say" id="moreHint" role="status"></p>
-    <div class="actions">
-      <button class="primary" type="button" id="moreGo" hidden></button>
-      <button class="quiet" type="button" id="moreAgain"></button>
-    </div>
-  </div>
-
-  <div class="step" data-step="worlds" hidden>
-    <div class="worlds" role="tablist" aria-label="Worlds">
-      <button class="world" role="tab" type="button" data-world="basketball" data-result="wait">Basketball</button>
-      <button class="world" role="tab" type="button" data-world="car" data-result="wait">Car</button>
-      <button class="world" role="tab" type="button" data-world="moon" data-result="wait">Moon</button>
-      <button class="world" role="tab" type="button" data-world="jump" data-result="wait" hidden>Jump</button>
-      <button class="world" role="tab" type="button" data-world="feather" data-result="wait" hidden>Feather</button>
-      <button class="world" role="tab" type="button" data-world="hammer" data-result="wait" hidden>Hammer</button>
-    </div>
-    <div class="outcome" id="outcome" role="status">
-      <h2 class="ask" tabindex="-1" id="outAsk"></h2>
-      <p class="say" id="outSay"></p>
-      <p class="note" id="sure"></p>
-    </div>
-    <div class="calls" id="calls">
-      <p class="say" id="callAsk"></p>
-      <div class="call-row" id="callBox"><button class="answer" type="button"></button><button class="answer" type="button"></button><button class="answer" type="button"></button></div>
-    </div>
-    <div class="actions">
-      <button class="primary" type="button" id="next"></button>
-      <button class="quiet" type="button" id="again">Run again</button>
-    </div>
-    <div class="controls" id="controls"></div>
-    <label class="switch"><input type="checkbox" id="showReal" checked> <span>Show our universe</span></label>
-    <p class="note" id="key">Red is your universe. Hollow is ours.</p>
-  </div>
-
-  <div class="step" data-step="change" hidden>
-    <p class="note" id="changeName"></p>
-    <h2 class="ask" tabindex="-1" id="changeAsk"></h2>
-    <p class="say" id="changeSay"></p>
-    <p class="note" id="changeCompany"></p>
-    <div class="actions">
-      <button class="primary" type="button" data-go="redraw" id="changeDraw">Draw a new line</button>
-      <button class="quiet" type="button" id="changeLive">Live in it</button>
-    </div>
-    <p class="note" id="tally" role="status"></p>
-    <div class="rulepick" id="rulepick">
-      <fieldset><legend>Sideways motion</legend><div id="pickSide"></div></fieldset>
-      <fieldset><legend>Weight</legend><div id="pickFall"></div></fieldset>
-      <fieldset id="pickHiddenBox"><legend>Hidden rule</legend><div id="pickHidden"></div></fieldset>
-    </div>
-    <p class="note" id="changeCodeBox">Code for a <a href="class.html">class map</a>: <strong class="code" id="changeCode"></strong></p>
-  </div>
-
-  <div class="step" data-step="win" hidden>
-    <h2 class="ask" tabindex="-1" id="winAsk">You drew our universe</h2>
-    <p class="say" id="winSay">Motion keeps going. Weight keeps adding speed. Both happen at once. That one law runs the ball, the car and the Moon.</p>
-    <ul class="attempts" id="attempts" aria-label="Every line you drew"></ul>
-    <div class="check" id="check">
-      <p class="say"><strong>One last question.</strong> Two balls leave the table at the same moment. A just drops. B is rolling fast. Which lands first?</p>
-      <button class="answer" type="button" data-answer="a">A, the dropped ball</button>
-      <button class="answer" type="button" data-answer="b">B, the fast ball</button>
-      <button class="answer" type="button" data-answer="same">Both together</button>
-      <p class="say" id="checkSay" role="status"></p>
-    </div>
-    <div class="actions">
-      <button class="primary" type="button" id="winMain">Start over</button>
-      <button class="quiet" type="button" id="winOther">Try another law</button>
-    </div>
-  </div>
-
-  <div class="step" data-step="end" hidden>
-    <h2 class="ask" tabindex="-1" id="endAsk"></h2>
-    <div class="then-now">
-      <figure id="endFirst"><canvas></canvas><figcaption id="endFirstName"></figcaption></figure>
-      <figure id="endLast"><canvas></canvas><figcaption id="endLastName"></figcaption></figure>
-    </div>
-    <p class="say" id="endSay"></p>
-    <label class="why"><span>Does anything have to push the ball sideways after it leaves the table? Say why.</span><textarea id="why" rows="2" maxlength="160"></textarea></label>
-    <details class="compare"><summary>Compare with my answer</summary><p class="say">No. Nothing pushes it sideways, and nothing slows it much, so it keeps the speed it had. Weight only pulls down.</p></details>
-    <p class="note" id="endCodeBox">For a <a href="class.html">class map</a>, give your teacher this code: <strong class="code" id="endCode"></strong></p>
-    <div class="actions">
-      <button class="primary" type="button" id="endMain"></button>
-      <button class="quiet" type="button" id="endOther"></button>
-    </div>
-  </div>
-
+<main class="panel" id="panel" aria-live="polite">
+  <h1 id="ask" tabindex="-1"></h1>
+  <p id="say"></p>
 </main>
-
-<p id="announce" class="sr" aria-live="polite"></p>
-<noscript>Newton needs JavaScript to run its universes.</noscript>
-
+<div class="actions" id="actions">
+  <div class="choices" id="choices" hidden></div>
+  <button class="go" id="go" type="button" hidden></button>
+  <button class="how" id="how" type="button" hidden aria-expanded="false">How did it know?</button>
+</div>
+<section class="know" id="know" hidden aria-label="How Newton read your line">
+  <button class="close" id="knowClose" type="button">Close</button>
+  <h2>How it read your line</h2>
+  <p>Newton has practiced on 9 million simulated drawings. From the shape of your line alone, it thinks you meant:</p>
+  <ul class="bars" id="bars"></ul>
+  <p>Your line never leaves this device. <a href="inside.html">How it works</a></p>
+</section>
+<noscript><p class="panel">Newton needs JavaScript to run.</p></noscript>
 <script src="engine.js"></script>
-<script src="weights.js"></script>
-<script src="net.js"></script>
+<script src="reader-weights.js"></script>
 <script src="reader.js"></script>
-<script src="code.js"></script>
-<script src="ask.js"></script>
-<script src="words.js"></script>
-<script src="scene.js"></script>
-<script src="app.js"></script>
+<script src="ideas.js"></script>
+<script src="path-words.js"></script>
+<script src="path.js"></script>
 </body>
 </html>

@@ -1,0 +1,45 @@
+/* The guided path: one question, one scene, one thing to do. */
+@font-face { font-family: "National Park"; src: url("fonts/national-park.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+:root { --ink: #16264a; --pen: #c9200a; --button: #ffd21f; --paper: #ffffff; --sky: #cfe8fb; --ground: #8fcfa0; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--sky); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--ink); font: 450 1.25rem/1.4 "National Park", "Trebuchet MS", sans-serif; height: 100vh; height: 100dvh; overflow: hidden; }
+h1, h2, p, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; } a { color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#stage:focus-visible { outline-offset: -6px; }
+body[data-act="drag"] #stage { cursor: grab; } body[data-act="dragging"] #stage { cursor: grabbing; }
+
+.top { position: fixed; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: max(1rem, env(safe-area-inset-top)) 1.5rem 0; pointer-events: none; }
+.brand { font-weight: 750; font-size: 1.3rem; }
+.rail { display: flex; align-items: center; gap: .5rem; font-weight: 650; font-size: 1.05rem; }
+.rail li { width: 1.1rem; height: 1.1rem; border: 2px solid var(--ink); border-radius: 50%; }
+.rail li.done { background: var(--ink); }
+.rail li.now { background: var(--button); }
+.rail li.locked { opacity: .35; }
+
+.panel { position: fixed; top: 4.2rem; left: 50%; transform: translateX(-50%); width: min(44rem, 100% - 3rem); text-align: center; pointer-events: none; }
+.panel h1 { font-weight: 750; font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.9rem); line-height: 1.1; letter-spacing: -.01em; text-wrap: balance; outline: none; }
+.panel p { margin: .6rem auto 0; max-width: 36rem; text-wrap: balance; }
+.actions { position: fixed; left: 0; right: 0; bottom: max(1.25rem, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 0 1.5rem; pointer-events: none; }
+.actions > * { pointer-events: auto; }
+.go, .choices button { min-height: 3.4rem; padding: .7rem 1.8rem; border: 3px solid var(--ink); border-radius: 2rem; background: var(--button); font-weight: 700; font-size: 1.3rem; }
+.go:disabled { background: var(--paper); opacity: .6; cursor: default; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; } .choices button { background: var(--paper); }
+.go:hover:not(:disabled), .choices button:hover { filter: brightness(1.05); transform: translateY(-1px); }
+.how { min-height: 2.75rem; border: 0; background: none; text-decoration: underline; text-underline-offset: .2em; font-weight: 600; font-size: 1.05rem; }
+
+.know { position: fixed; right: 1.5rem; bottom: 1.5rem; width: min(25rem, 100% - 3rem); max-height: calc(100% - 3rem); overflow: auto; padding: 1.3rem 1.4rem; background: var(--paper); border: 3px solid var(--ink); font-size: 1.05rem; }
+.know h2 { font-size: 1.35rem; margin-bottom: .5rem; } .know p + ul, .know ul + p { margin-top: .8rem; }
+.close { float: right; min-height: 2.75rem; margin: -.6rem -.4rem 0 0; border: 0; background: none; text-decoration: underline; font-weight: 600; }
+.bars li { display: grid; grid-template-columns: 1fr auto; gap: 0 .6rem; margin-top: .5rem; font-weight: 600; }
+.bars i { grid-column: 1 / -1; height: .6rem; background: var(--ink); width: calc(var(--p) * 1%); min-width: 2px; }
+
+@media (max-width: 600px) {
+  body { font-size: 1.12rem; } .top { padding-inline: 1.1rem; } .rail { gap: .3rem; } .rail li { width: .85rem; height: .85rem; }
+  .panel { top: 3.4rem; width: calc(100% - 2.2rem); } .go { width: 100%; } .choices { width: 100%; flex-direction: column; } .choices button { width: 100%; }
+  .know { inset: auto 0 0; width: 100%; border-width: 3px 0 0; }
+}
+@media (max-height: 520px) { .panel { top: 2.6rem; } .panel h1 { font-size: 1.5rem; } .panel p { font-size: 1rem; margin-top: .3rem; } .go, .choices button { min-height: 2.8rem; padding-block: .3rem; font-size: 1.1rem; } }
