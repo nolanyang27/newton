@@ -30,6 +30,8 @@
   function show(scene, view) { S.scene = scene; S.at = S.clock; if (view) look(view); }
 
   /* ---------- steps ---------- */
+  /** Another case after every wrong answer, for as long as it takes. */
+  const rounds = (list, asked) => { let i = 0; const next = () => asked(list[i % list.length], i++); return next; };
   function start(id) {
     S.step = id; S.pressed = 0; choices(null); button(null); $('links').hidden = true; note(null); document.body.dataset.step = id; rail(); (STEPS[id] || Worlds[id])(); $('ask').focus({ preventScroll: true });
   }
@@ -75,12 +77,12 @@
       next();
     },
     race() {
-      const round = (w, h) => {
+      const next = rounds([[W.race.ask, H], [W.race.ask2, 2 * H], [W.race.ask3, 0.75 * H]], ([w, h]) => {
         const view = reach(2.7 * lands(h)), scene = { kind: 'race', h, v: [0.9, 2.7] }; view.y1 = h + 0.24;
         say(w); button(null); act(null); show({ ...scene, wait: true }, view);
-        choices(W.race.options, (id) => { choices(null); show(scene, view); say(id === 'same' ? W.race.right : W.race.wrong); id === 'same' || h > H ? button(W.next, finish) : button(W.oneMore, () => round(W.race.ask2, 2 * H)); });
-      };
-      round(W.race.ask, H);
+        choices(W.race.options, (id) => { choices(null); show(scene, view); say(id === 'same' ? W.race.right : W.race.wrong); id === 'same' ? button(W.next, finish) : button(W.oneMore, next); });
+      });
+      next();
     },
     /** Both ideas at once: the forward speed stays, the fall is slower. Newton has already guessed what they'll draw, from their first line. */
     lunar() {
@@ -89,7 +91,7 @@
         const end = read.stroke.at(-1).x, k = end / far, good = read.idea === 'right', win = good && k >= 0.75 && k <= 1.3; say(win ? W.lunar.right : !good ? W.drop[read.idea] : k < 1 ? W.lunar.short : W.lunar.long);
         const own = mine(read, FAST), T = moonT; own.at = ((f) => (t) => f(0.4 * t / T))(own.at);
         show({ kind: 'table', ...place, balls: [own, { who: 'real', at: real(FAST, H, MOON_G), speed: FAST }], guess: win && was, slip: good ? null : slip(read) }, reach(Math.max(end, far)));
-        if (win) { if (was) note(W.lunar.guess); return button(W.next, () => { note(null); finish(); }); }
+        if (!tries && !S.moon) S.moon = win ? 'first' : 'later'; if (win) { if (was) note(W.lunar.guess); return button(W.next, () => { note(null); finish(); }); }
         tries++; button(W.retry, () => ask(tries > 1 ? W.lunar.help : W.lunar.ask));
       });
       ask(W.lunar.ask);
@@ -147,11 +149,12 @@
   const up = () => { if (!S.grab) return; S.grab = null; if (S.act === 'drag') { document.body.dataset.act = 'drag'; if (tool().up) tool().up(); } };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('keydown', (e) => {
-    const d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, -1], ArrowUp: [0, 1] }[e.key]; if (!d || S.act !== 'drag') return;
-    e.preventDefault(); const t = tool(), at = t.at(), q = { x: at.x + d[0] * t.step, y: at.y + d[1] * t.step }; (t.key || t.move)(q);
+    const d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, -1], ArrowUp: [0, 1] }[e.key], t = tool(); if (S.act !== 'drag') return;
+    if (e.key === 'Enter' && t.enter) { e.preventDefault(); return t.enter(); }
+    if (!d) return; e.preventDefault(); const at = t.at(), q = { x: at.x + d[0] * t.step, y: at.y + d[1] * t.step }; (t.key || t.move)(q);
   });
 
-  const Worlds = window.WLWorlds({ S, P, W, say, button, choices, show, act, finish, rail, mine, leaving, reach, note, start });
+  const Worlds = window.WLWorlds({ S, P, W, rounds, say, button, choices, show, act, finish, rail, mine, leaving, reach, note, start });
   start([...ORDER, 'universe'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'drop'); P.run();
   window.__path = { S, X, Y, ballR: P.ballR, start }; // for the tests
 })();

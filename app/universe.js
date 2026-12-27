@@ -53,6 +53,36 @@
     return best.miss > 0.1 + 0.05 * Math.min(1.5, long) ? null : { ...best, kind: name(best.u) };
   }
 
+  /* ---------- Paths that drop away while you draw ---------- */
+  /** 60 universes, and the path each one gives. */
+  const PATHS = [...[-14, -5, -2.4, -1.4, -1, -0.7, -0.45, -0.25, -0.1, 0, 0.25, 0.7, 1.6, 5].map((gy) => ({ gy })), ...[-6, -3, -1.5, -0.6, 0.6, 1.5, 3, 6].flatMap((gx) => [-4, -1.5, -0.6, 0, 1].map((gy) => ({ gx, gy }))), { gy: -1.5, air: 3 }, { gy: -2, air: 6 }, { gy: -3, air: 12 }, { wait: 0.1 }, { wait: 0.2 }, { wait: 0.35 }]
+    .map((d) => ({ u: { ...EARTH, ...d } })).map((p) => ({ ...p, path: table(p.u, { x0: -0.6, x1: 1.88, y1: 1.45 }) }));
+  /** Which of them the line still fits, by number. The longer the line, the surer it gets. */
+  function fits(line) {
+    const long = length(line); if (long < 0.06) return PATHS.map((_, i) => i);
+    const points = WL.resample(line, 12), gaps = PATHS.map((p) => miss(p.u, points, long)), best = Math.min(...gaps), room = Math.max(0.02, best) + 0.03 + 0.03 * Math.max(0, 1 - long);
+    return gaps.flatMap((g, i) => (g <= room ? [i] : []));
+  }
+
+  /* ---------- The jump ----------
+     From the edge of a gap, feet at (0, 0). push is the arrow they drew, in meters on the screen. The same arrow is always the same jump, in every universe. */
+  const GAP = 2.5, DEEP = 0.7, ARM = 2, speedOf = (n) => 1.7 * (Math.exp(1.7 * Math.min(ARM, n)) - 1);
+  /** end: across, splash, back (the side they left), floats (over the gap and never down) or gone (never down, never over). */
+  function leap(u, push) {
+    const n = Math.hypot(push.x, push.y) || 1, a = Math.max(0.05, Math.atan2(push.y, push.x)), v = speedOf(n), air = run(u, { x: 0, y: 0, vx: v * Math.cos(a), vy: v * Math.sin(a) }, { seconds: 30, floor: -DEEP, step: 0.005, box: { x0: -40, x1: 60, y1: 400 } }), out = [air[0]]; let pit = false;
+    for (let i = 1; i < air.length; i++) {
+      const p = air[i], last = out[i - 1];
+      if (!pit && p.y <= 0) {
+        const f = last.y > 0 ? last.y / (last.y - p.y) : 0, x = last.x + f * (p.x - last.x), land = { t: last.t + f * (p.t - last.t), x, y: 0 };
+        if (x <= 0 || x >= GAP) { out.push(land); return { run: out, end: x >= GAP ? 'across' : 'back' }; }
+        pit = true;
+      }
+      out.push(pit ? { ...p, x: Math.min(GAP, Math.max(0, p.x)) } : p);
+    }
+    const over = out[out.length - 1].x > GAP; // too far away to see it land
+    return { run: out, end: pit ? 'splash' : u.gy < 0 ? (over ? 'across' : 'back') : over ? 'floats' : 'gone' };
+  }
+
   /* ---------- Its name ---------- */
   const KINDS = ['earth', 'low', 'high', 'none', 'up', 'sideways', 'air', 'late'];
   function name(u) {
@@ -67,5 +97,5 @@
   const PLACES = [['the Moon', 0.17], ['Mars', 0.38], ['Jupiter', 2.5], ['the Sun', 28]];
   const like = (g) => { const hit = PLACES.find(([, p]) => Math.abs(Math.log(g / p)) < 0.22); return hit && hit[0]; };
 
-  return { ROLL, EARTH, KINDS, run, table, solve, name, like, miss };
+  return { ROLL, EARTH, KINDS, run, table, solve, name, like, miss, PATHS, fits, GAP, DEEP, ARM, leap };
 });

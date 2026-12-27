@@ -35,6 +35,7 @@ window.WLPathWords = {
   race: {
     ask: { h: 'Three balls leave the table together.', p: 'One just drops. One rolls off. One rolls off three times as fast. Which lands first?' },
     ask2: { h: 'Now from twice as high.', p: 'Same three balls. Which lands first?' },
+    ask3: { h: 'One more, from lower down.', p: 'Same three balls. Which lands first?' },
     options: [['drop', 'The dropped one'], ['slow', 'The slow one'], ['fast', 'The fast one'], ['same', 'All at once']],
     right: { h: 'You got it. All at once.', p: 'Moving forward doesn\u2019t change how a ball falls. Follow the dashed line: they\u2019re always at the same height.' },
     wrong: { h: 'They all land at once.', p: 'Moving forward doesn\u2019t change how a ball falls. Follow the dashed line: they\u2019re always at the same height.' },
@@ -110,13 +111,30 @@ window.WLPathWords = {
     next: 'Draw your own universe', rail: 'Tap a dot at the top to replay a step.', code: 'Class code:',
   },
   universe: {
-    ask: { h: 'Draw your own universe.', p: 'The dotted path is Earth. Drag the ball somewhere else, and Newton works out the gravity.' },
+    ask: { h: 'Draw your own universe.', p: 'The dotted path is Earth. Drag the ball another way. Newton tries 60 kinds of gravity as you go.' },
     redraw: 'Redraw your universe.', go: 'Redraw it', solving: { h: 'Newton is working out the gravity.', p: '' }, earth: 'Earth', crushing: 'Crushing gravity', found: (n, all) => `You\u2019ve found ${n} of ${all}.`,
     wild: { h: 'No gravity does that.', p: 'Gravity can only bend a path one way. Try a simpler one.' }, more: 'Keep going a little farther.',
-    times: (g, like) => `The pull is ${g > 20 ? 'more than 20' : g < 0.1 ? 'less than a tenth' : `about ${g.toFixed(1)} times`}${g > 20 ? ' times' : g < 0.1 ? ' of' : ''} Earth\u2019s${like ? `, close to ${like}` : ''}.`,
     names: { earth: 'Normal gravity', low: 'Low gravity', high: 'High gravity', none: 'No gravity', up: 'Upside-down gravity', sideways: 'Sideways gravity', air: 'Thick air', late: 'Late gravity' },
-    says: { earth: 'This is the universe you live in. Draw one that isn\u2019t.', none: 'Nothing ever falls. Whatever you throw just keeps going.', up: 'Everything falls up. Hold on to something.', back: 'Everything gets pulled back as it falls.', forward: 'Everything gets pulled forward as it falls.', air: 'Everything loses its speed, like a ball thrown underwater.', late: 'Things hang in the air for a moment, then fall.' },
-    hints: { low: 'Try landing farther away.', high: 'Try landing closer to the table.', none: 'Try a path that never comes down.', up: 'Try a path that goes up.', sideways: 'Try a path that curves back under the table.', air: 'Try a path that runs out of speed and drops.', late: 'Try going straight out first, then falling.' },
+    title: (kind, g) => {
+      const { names, crushing } = window.WLPathWords.universe, name = kind === 'high' && g > 8 ? crushing : names[kind];
+      return ['none', 'earth', 'air'].includes(kind) ? name : `${name}: ${g > 20 ? 'over 20' : g.toFixed(g < 0.1 ? 2 : 1)} times Earth\u2019s`;
+    },
+    says: (kind, u, g, like) => {
+      const pull = g > 20 ? 'more than 200 m/s\u00b2' : `${(9.8 * g).toFixed(1)} m/s\u00b2`;
+      return {
+        earth: 'This is the universe you live in. Draw one that isn\u2019t.', none: 'Nothing ever falls. Whatever you throw just keeps going.', up: `Everything falls up, at ${pull}. Hold on to something.`,
+        sideways: `Everything gets pulled ${u.gx < 0 ? 'back' : 'forward'} as it falls, at ${pull}.`, air: `Anything you throw loses ${Math.round(100 * (1 - Math.exp(-u.air / 10)))}% of its speed every tenth of a second.`,
+        late: `Things hang in the air for ${u.wait.toFixed(2)} seconds. Then they fall at ${pull}.`,
+      }[kind] || `Things fall at ${pull}${like ? `, close to ${like}` : ''}. On Earth it\u2019s 9.8.`;
+    },
+    jump: {
+      ask: 'Your turn. Drag an arrow out of the red jumper, and let go to cross the gap.', earth: 'On Earth',
+      across: (earth) => (earth ? 'You made it. That jump works on Earth too.' : 'You made it. On Earth, the same jump ends in the water.'),
+      splash: (earth) => (earth ? 'Splash. On Earth, the same jump makes it. Jump harder.' : 'Splash. Jump harder.'),
+      back: () => 'You came down on the side you started from. Aim across the gap.',
+      floats: () => 'You got across, but you\u2019re never coming down.', gone: () => 'You\u2019re never coming down. Aim across the gap.',
+    },
+    fan: 'Newton is trying 60 kinds of gravity on your line.', hints: { low: 'Try landing farther away.', high: 'Try landing closer to the table.', none: 'Try a path that never comes down.', up: 'Try a path that goes up.', sideways: 'Try a path that curves back under the table.', air: 'Try a path that runs out of speed and drops.', late: 'Try going straight out first, then falling.' },
     all: 'You\u2019ve found them all. Draw any path you like.',
   },
   next: 'Next', check: 'Check', oneMore: 'Try another one', retry: 'Try again', mine: 'Yours', real: 'Real ball',

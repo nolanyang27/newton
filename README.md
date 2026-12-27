@@ -7,7 +7,7 @@ Drag a ball off a table along the path you think it takes. Newton reads which id
 ## Try it in 30 seconds
 1. Open the live link, or `app/index.html` from this repository, in any modern browser. There is nothing to install.
 2. Drag the ball to the floor, wrong on purpose: let it run out of speed and drop.
-3. Press **What if yours were true?**
+3. Press **What if you were right?**
 
 Everything runs in your browser. Your drawing never leaves your device.
 
@@ -21,8 +21,8 @@ Nine steps. Only one is open at a time. The next opens when you get one right, n
 5. **Free throw.** Drag an arrow for the push on the ball. It then flies as if you were right, beside the real shot.
 6. **Stopping a car.** One car stops from 30 mph. You drag a second one, going 60 with the same brakes, to where it stops. Then it drives, with its speed on a sign the whole way: where the first car has stopped, it is still going 52. Four times the road, not twice.
 7. **Never land.** Throw a ball around the Earth, then say what pulls on the Moon.
-8. **Trick questions.** Newton picks the ones your earlier answers say will catch you.
-9. **Draw your own universe.** Drag the ball any way you like. Newton works out the gravity that would do that, gives it a plain name (low, high, none, upside-down, sideways, thick air, late), and runs a free throw and a jump there. One button: redraw it. Every step is open for replay, and there is a class code.
+8. **Trick questions.** Newton picks the ones your first line and your trick answers so far say will catch you.
+9. **Draw your own universe.** Drag the ball any way you like. While you draw, 60 paths fan out, each from a different gravity, and the ones your line rules out fade. Then Newton solves for the gravity and names it with its strength, such as "Low gravity: 0.3 times Earth's" (also high, none, upside-down, sideways, thick air and late). A free throw and a jump run there. Then it's your turn: drag an arrow to jump a 2.5 m gap. The same arrow is the same jump in every universe, so one that clears it in low gravity ends in the water in high gravity, and a dotted path shows it on Earth. One button: redraw it. Every step is open for replay, and there is a class code.
 
 A wrong answer runs, so you see what it would lead to, and then you get another case. A right first answer moves straight on: about 20 screens in all.
 

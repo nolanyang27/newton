@@ -43,7 +43,7 @@ async function whole(t, shape, slips = true) {
   await is('apart'); const place = async (dx, dy) => { const m = await t.scene(); await t.drag([{ ...m.put, up: true }, { x: m.truth.x + dx, y: m.truth.y + dy, up: true }]); await t.snap('apart-put'); await t.go(); };
   if (slips) { await place(-0.12, 0); await got(/^Down is right/); await t.go(); assert.equal((await t.read()).step, 'apart', 'a wrong answer must not open the next step'); await place(0, 0.15); await got(/^Forward is right/); await t.snap('apart-told'); await t.go(); }
   await place(0, 0); await got(/^You got it/); await t.snap('apart-told'); await t.go();
-  await is('race'); if (slips) { await t.page.click('[data-choice="drop"]'); await t.settle(); await got(/^They all/); await t.go(); await t.snap('race'); } await t.page.click('[data-choice="same"]'); await t.settle(); await got(/^You got it/); await t.snap('race-told'); await t.go();
+  await is('race'); if (slips) for (const pick of ['drop', 'fast', 'fast']) { await t.page.click(`[data-choice="${pick}"]`); await t.settle(); await got(/^They all/); await t.go(); assert.equal((await t.read()).step, 'race', 'only a right answer opens the next step'); await t.snap('race'); } await t.page.click('[data-choice="same"]'); await t.settle(); await got(/^You got it/); await t.snap('race-told'); await t.go();
   await is('lunar'); if (slips) { await t.draw('right', 0.63); await t.settle(); await got(/farther/); await t.go(); } await t.draw('right', 1.08 / 0.7); await t.settle(); await got(/^You got it/); await t.snap('lunar-told'); assert.equal(await t.page.isVisible('#note'), shape !== 'right'); await t.go();
   await is('shot'); if (slips) { await t.pull(0.9, 0); await t.go(); await got(/push/); await t.snap('shot-told'); await t.go(); } await t.pull(0, -0.9); await t.go(); await got(/^You got it/); await t.snap('shot-told'); await t.go();
   await is('car'); { const m = await t.scene(); if (slips) { await t.pull(m.truth / 2, 0); await t.go(); await got(/^Not twice/); await t.page.waitForTimeout(1500); await t.snap('car-told'); await t.go(); } const n = await t.scene(); await t.pull(n.truth, 0); await t.snap('car-put'); await t.go(); await got(/^You got it/); await t.snap('car-told'); await t.go(); }
@@ -64,7 +64,7 @@ async function whole(t, shape, slips = true) {
 for (const size of ['laptop', 'phone']) for (const shape of Object.keys(SHAPES)) test(`${size}: whole path, first line ${shape}`, async (b) => {
   const t = await open(b, size); await whole(t, shape);
   const code = await t.page.textContent('#code'); const { read } = require('../app/code.js'), c = read(code.split(': ')[1]);
-  assert.equal(c.first, { right: 'keep-accel', stops: 'quit-accel', runsout: c.first, waits: 'keep-wait', steady: 'keep-steady', swoop: 'grow-steady' }[shape]); assert.equal(Object.values(c.hidden).filter(Boolean).length, 1);
+  assert.equal(c.first, { right: 'keep-accel', stops: 'quit-accel', runsout: c.first, waits: 'keep-wait', steady: 'keep-steady', swoop: 'grow-steady' }[shape]); assert.equal(Object.values(c.hidden).filter(Boolean).length, 1); assert.equal(c.test, false, 'the Moon table took a second try');
   await t.page.click('.rail li:nth-child(5) button'); await t.settle(); assert.equal((await t.read()).step, 'shot'); assert.deepEqual(t.errors, []);
 });
 test('small laptop: whole path fits, every answer right after the first line', async (b) => { const t = await open(b, 'small'); await whole(t, 'runsout', false); assert.deepEqual(t.errors, []); });
@@ -73,7 +73,10 @@ for (const size of ['laptop', 'phone', 'small']) test(`${size}: draw your own un
   const t = await open(b, size); await t.page.evaluate(() => window.__path.start('open')); await t.settle(); assert.equal(await t.page.locator('#actions button:visible').count(), 1); await t.page.click('#go'); await t.settle(); assert.match((await t.read()).ask, /own universe/); await t.snap('universe');
   const go = (f) => t.drag(Array.from({ length: 31 }, (_, i) => { const [x, y] = f(i / 30); return { x, y, up: true }; }));
   for (const [i, [name, f]] of WORLDS.entries()) {
-    await go(f); await t.page.waitForSelector('#go', { timeout: 6000 }); await t.settle(); assert.equal((await t.read()).ask, name); assert.match(await t.page.textContent('#note'), new RegExp(`found ${i + 1} of 7`)); await t.tidy(); await t.page.waitForTimeout(900); await t.snap('universe'); assert.equal(await t.page.locator('#actions button:visible').count(), 1); await t.go();
+    await go(f); await t.page.waitForSelector('#go', { timeout: 6000 }); await t.settle(); const title = (await t.read()).ask; assert.ok(title.startsWith(name), title); await t.tidy(); await t.page.waitForTimeout(900); await t.snap('universe'); assert.equal(await t.page.locator('#actions button:visible').count(), 1);
+    assert.equal(/: (over |)[\d.]+ times Earth/.test(title), !/^(No gravity|Thick)/.test(name)); const turn = () => t.page.waitForFunction(() => window.__path.S.scene.kind === 'leap' && window.__path.S.act === 'drag', null, { timeout: 12000 }); await turn(); assert.match(await t.page.textContent('#note'), /Your turn/);
+    await t.settle(); await t.pull(0.62, 0.62); await t.page.waitForTimeout(700); await t.snap('jump'); await turn(); const said = await t.page.textContent('#note'); assert.match(said, { 'High gravity': /^Splash\. On Earth, the same jump makes it/, 'Low gravity': /^You made it/, 'No gravity': /never coming down/, 'Upside-down gravity': /never coming down/, 'Late gravity': /^You made it/, 'Thick air': /^Splash/, 'Sideways gravity': /side you started from/ }[name]); await t.settle(); await t.tidy(); await t.snap('jumped');
+    await t.go(); assert.match(await t.page.textContent('#note'), new RegExp(`found ${i + 1} of 7`));
   }
   assert.match((await t.read()).say, /found them all/); await go((s) => [0.5 * s + 0.35 * Math.sin(6.28 * s), H - 0.3 * s + 0.24 * (1 - Math.cos(6.28 * s))]); await t.settle(); assert.match((await t.read()).ask, /No gravity does that/); assert.deepEqual(t.errors, []);
 });
@@ -85,6 +88,10 @@ test('laptop: keyboard only', async (b) => {
   for (let i = 0; i < 40 && await t.page.evaluate(() => window.__path.S.act === 'drag'); i++) { await key('ArrowRight', 1); await key('ArrowDown', 1 + (i > 6) + (i > 12)); }
   await t.page.waitForSelector('#go'); assert.ok((await t.read()).idea);
   await t.page.evaluate(() => window.__path.start('shot')); await t.settle(); await t.page.focus('#stage'); await key('ArrowDown', 3); await t.page.focus('#go'); await key('Enter', 1); await t.settle(); assert.match((await t.read()).ask, /^You got it/); assert.deepEqual(t.errors, []);
+});
+test('laptop: the jump by keyboard, and jumping again', async (b) => {
+  const t = await open(b, 'laptop', '#universe'); await t.drag(Array.from({ length: 31 }, (_, i) => { const [x, y] = WORLDS[0][1](i / 30); return { x, y, up: true }; })); const turn = () => t.page.waitForFunction(() => window.__path.S.scene.kind === 'leap' && window.__path.S.act === 'drag', null, { timeout: 12000 });
+  for (const n of [1, 5]) { await turn(); await t.page.focus('#stage'); for (let i = 0; i < n; i++) { await t.page.keyboard.press('ArrowRight'); await t.page.keyboard.press('ArrowUp'); } await t.page.keyboard.press('Enter'); await turn(); assert.match(await t.page.textContent('#note'), n === 1 ? /^Splash\. Jump harder/ : /^You made it/); } assert.deepEqual(t.errors, []);
 });
 test('phone: reduced motion shows each answer without playing it', async (b) => { const t = await open(b, 'phone', '', { reducedMotion: 'reduce' }); await t.draw('runsout'); await t.page.waitForSelector('#go'); await t.settle(); await t.snap('still'); await t.go(); await t.snap('still'); assert.deepEqual(t.errors, []); });
 test('laptop: the reading narrows 400 ways down as it sees more of the line', async (b) => { const t = await open(b, 'laptop'); await t.draw('waits'); const f = await t.page.evaluate(() => window.__path.S.scene.frames.map((x) => x.fit)); assert.ok(f[0] > 60 && f.at(-1) < f[0] / 3, f.join(' ')); await t.page.waitForSelector('#go'); assert.deepEqual(t.errors, []); });

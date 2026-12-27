@@ -107,7 +107,7 @@
       const body = $('ideas'); body.textContent = '';
       for (const i of r.ideas) { const tr = el('tr'); tr.append(el('th', '', i.text), el('td', '', `${i.count} of ${i.of}`), el('td', '', WORLD[i.world])); body.append(tr); }
       $('ideasBox').hidden = !r.ideas.length;
-      $('change').textContent = `${r.now} of ${r.n} ended on our universe, up from ${r.drewOurs}. ${r.finished ? `${r.unseen} of the ${r.finished} who finished also got a table they had never seen.` : ''}`;
+      $('change').textContent = `${r.now} of ${r.n} ended on our universe, up from ${r.drewOurs}. ${r.finished ? `${r.unseen} of the ${r.finished} who finished got a table they had never seen right on the first try.` : ''}`;
     }
     $('codes').addEventListener('input', () => { sample = false; show(); });
     $('sample').addEventListener('click', () => { sample = true; $('codes').value = madeUp().join('\n'); show(); $('headline').focus({ preventScroll: true }); $('result').scrollIntoView({ block: 'start' }); });

@@ -167,8 +167,8 @@ All three pass marks met: at least 78%, at least 3 points better than the closes
 ## The app
 | Number | Value |
 |---|---|
-| Automated checks on the engine, networks, lessons, questions and class codes | 102, all pass |
-| Automated walks through the guided path in a real browser (Chromium) | 24, all pass: every kind of first line on a laptop and a phone size, seven drawn universes on three sizes, scribbles, keyboard only, reduced motion |
+| Automated checks on the engine, networks, lessons, questions and class codes | 107, all pass |
+| Automated walks through the guided path in a real browser (Chromium) | 25, all pass: every kind of first line on a laptop and a phone size, seven drawn universes with a jump in each on three sizes, repeated wrong answers, scribbles, keyboard only, reduced motion |
 | Automated walks through the lab in a real browser (Chromium) | 58, all pass: 25 scenarios, each on a laptop and a phone size, two of them on six sizes |
 | Time to read one drawing, both networks | about 6 ms on our test computer (not a phone) |
 | Size of the whole app page | 1.6 MB, about 710 KB compressed. The second network and the 3D (about 470 KB compressed) load after the page is ready to draw on |
