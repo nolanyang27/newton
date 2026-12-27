@@ -162,10 +162,12 @@ The guided path asks for one dragged line, no taps. Newton says which of six pla
 
 All three pass marks met: at least 78%, at least 3 points better than the closest picture, at most 8% false "You got it". Weak spots: 23% of correct but shaky lines are read as some mistake, and "drops, then shoots forward" is read as a straight slant in 92 of 500. Guessing among six is 16.7%.
 
+**"Newton is 92% sure":** on 3,000 practice lines the raw chance was too confident (it said 98% and was right 91% of the time), so the page mixes in a little doubt. Now it says 93% and is right 96% of the time, or says 86% and is right 79%. This changes no answer above.
+
 ## The app
 | Number | Value |
 |---|---|
-| Automated checks on the engine, networks, lessons, questions and class codes | 96, all pass |
+| Automated checks on the engine, networks, lessons, questions and class codes | 94, all pass |
 | Automated walks through the guided path in a real browser (Chromium) | 22, all pass: every kind of first line on a laptop and a phone size, scribbles, keyboard only, reduced motion |
 | Automated walks through the lab in a real browser (Chromium) | 58, all pass: 25 scenarios, each on a laptop and a phone size, two of them on six sizes |
 | Time to read one drawing, both networks | about 6 ms on our test computer (not a phone) |

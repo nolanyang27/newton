@@ -5,8 +5,8 @@ window.WLPicture = function (S) {
   const $ = (id) => document.getElementById(id), canvas = $('stage'), ctx = canvas.getContext('2d');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const INK = '#16264a', RED = '#c9200a', WHITE = '#ffffff', YELLOW = '#ffd21f';
-  const real = (v, h = H) => (t) => { const s = Math.min(t, Math.sqrt(2 * h / G)); return { x: v * s, y: h - G * s * s / 2 }; };
-  const lands = (h = H) => Math.sqrt(2 * h / G);
+  const real = (v, h = H, g = G) => (t) => { const s = Math.min(t, Math.sqrt(2 * h / g)); return { x: v * s, y: h - g * s * s / 2 }; };
+  const lands = (h = H, g = G) => Math.sqrt(2 * h / g), W = window.WLPathWords;
   let cam = null, camFrom = null, camAt = 0, dpr = 1, wide = 0, high = 0;
   const X = (x) => cam.ox + x * cam.k, Y = (y) => cam.oy - y * cam.k;
   const world = (e) => ({ x: (e.clientX - cam.ox) / cam.k, y: (cam.oy - e.clientY) / cam.k });
@@ -35,13 +35,14 @@ window.WLPicture = function (S) {
 
   function back() {
     if (S.scene.bare) { ctx.fillStyle = S.scene.bare; ctx.fillRect(0, 0, wide, high); return; } // seen from above, or from far away
-    ctx.fillStyle = '#cfe8fb'; ctx.fillRect(0, 0, wide, high);
+    const moon = S.scene.moon; ctx.fillStyle = moon ? '#d9dce8' : '#cfe8fb'; ctx.fillRect(0, 0, wide, high);
     const y = cam.oy, h = high;
     const cloud = (cx, cy, s) => { ctx.fillStyle = '#e6f4fd'; ctx.beginPath(); for (const [a, b, r] of [[-1, 0, .6], [0, -.35, .8], [1, 0, .6]]) { ctx.moveTo(cx + a * s + r * s, cy + b * s); ctx.arc(cx + a * s, cy + b * s, r * s, 0, 7); } ctx.rect(cx - s * 1.2, cy, s * 2.4, s * 0.6); ctx.fill(); };
-    if (wide > 760) { cloud(wide * 0.09, h * 0.3, 34); cloud(wide * 0.92, h * 0.22, 42); }
+    if (moon) { const r = Math.min(46, wide * 0.07), x = wide * 0.9, e = wide < 600 ? (S.top || 0) + r + 12 : Math.max(110, h * 0.2); disc(x, e, r, '#4f9fd8'); ctx.fillStyle = '#8fcfa0'; for (const [a, b, c] of [[-0.35, -0.3, 0.34], [0.3, 0.1, 0.38], [-0.2, 0.55, 0.22]]) { ctx.beginPath(); ctx.arc(x + a * r, e + b * r, c * r, 0, 7); ctx.fill(); } }
+    else if (wide > 760) { cloud(wide * 0.09, h * 0.3, 34); cloud(wide * 0.92, h * 0.22, 42); }
     const hill = (color, lift, rise, span, from) => { ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, y); for (let x = 0; x <= wide + 12; x += 12) ctx.lineTo(x, y - lift - rise * (0.5 + 0.5 * Math.sin(x / span + from))); ctx.lineTo(wide, y); ctx.fill(); };
-    hill('#b9e0d6', 34, 48, 190, 0.6); hill('#a5d8bd', 8, 34, 130, 3.4);
-    ctx.fillStyle = '#8fcfa0'; ctx.fillRect(0, y, wide, h - y); stroke([[0, y], [wide, y]], INK, 3);
+    hill(moon ? '#c9cddb' : '#b9e0d6', 34, 48, 190, 0.6); hill(moon ? '#bbc0d0' : '#a5d8bd', 8, 34, 130, 3.4);
+    ctx.fillStyle = moon ? '#a9afc2' : '#8fcfa0'; ctx.fillRect(0, y, wide, h - y); stroke([[0, y], [wide, y]], INK, 3);
   }
   function table(h) {
     const L = X(-2), t = Math.max(8, 0.05 * cam.k), y = Y(h), leg = Math.max(7, 0.04 * cam.k);
@@ -67,23 +68,30 @@ window.WLPicture = function (S) {
   const SLOW = 4;
   const paint = {
     draw(s, t) {
-      table(H);
-      if (s.ghost) { stroke(trail(real(s.ghost), lands()), WHITE, 4, [2, 9]); disc(...up2(real(s.ghost)(9)), ballR(), WHITE); label('Before', X(s.ghost * 0.4), cam.oy + 20, 'center', 17); }
-      if (s.help) for (let k = 1; k <= 4; k++) { const p = up2(real(s.help)(k * 0.1)); stroke([[p[0], Y(0)], [p[0], p[1]], [X(-0.02), p[1]]], '#5f7f9b', 2, [5, 6]); disc(p[0], p[1], 7, WHITE, 2.5); }
+      const T = lands(H, s.g); table(H);
+      if (s.ghost) { const u = lands(), p = up2(real(s.ghost)(9)); stroke(trail(real(s.ghost), u), WHITE, 4, [2, 9]); disc(p[0], p[1], ballR(), WHITE); label(W.lunar.earth, p[0], cam.oy + 20, 'center', 17); }
+      if (s.help) for (let k = 1; k <= 5; k++) { const p = up2(real(s.help, H, s.g)(T * k / 5)); stroke([[p[0], Y(0)], [p[0], p[1]], [X(-0.02), p[1]]], '#5f7f9b', 2, [5, 6]); disc(p[0], p[1], 7, WHITE, 2.5); }
       const rolling = S.ink.length < 2 && !calm, k = Math.min(1, t / (0.5 / s.roll * 2.2)), x = rolling ? -0.5 * (1 - k) : 0, last = S.ink[S.ink.length - 1];
       stroke(S.ink.map(up2), RED, Math.max(5, 0.028 * cam.k));
       const p = S.ink.length > 1 ? up2(last) : up2({ x, y: H });
       if (!S.grab && (k >= 1 || !rolling)) { const w = 0.5 + 0.5 * Math.sin(t * 4); ctx.globalAlpha = 0.5 * (1 - w * 0.6); disc(p[0], p[1], ballR() + 8 + 9 * w, null, 3); ctx.globalAlpha = 1; if (S.ink.length < 2) label('?', p[0] + ballR() + 34, p[1] - 6, 'center', 34); }
       disc(p[0], p[1], ballR(), RED);
     },
+    /** The reading, replayed along their line: every way on that still fits, dropping away until one is left. */
+    reading(s, t) {
+      const u = Math.min(1, t / s.seconds), f = s.frames[Math.min(s.frames.length - 1, Math.floor(u * s.frames.length))]; table(H);
+      for (const w of f.ways) { ctx.globalAlpha = 0.12 + 0.4 * w.chance; stroke(w.way.map(up2), INK, 1.5); } ctx.globalAlpha = 0.35; stroke(s.line.map(up2), RED, 6); ctx.globalAlpha = 1;
+      const seen = Array.from({ length: 31 }, (_, i) => up2(WL.along(s.line, f.share * i / 30))), p = seen[30]; stroke(seen, RED, Math.max(5, 0.028 * cam.k)); disc(p[0], p[1], ballR(), RED);
+      label(f.fit === 1 ? '1 way fits' : `${f.fit} of 400 still fit`, wide / 2, cam.oy + 26, 'center', 22); if (t > s.seconds + 0.25 && s.done) { const then = s.done; s.done = null; then(); }
+    },
     table(s, t) {
-      const T = lands(), loop = T * SLOW + 1.6, u = calm ? T : Math.min(T, Math.max(0, (t % loop) - 0.35) / SLOW), roll = calm ? 1 : Math.min(1, (t % loop) / 0.35);
-      table(H);
+      const T = lands(H, s.g), slow = s.g ? 1.8 : SLOW, beat = T / 4, loop = T * slow + 1.6, u = calm ? T : Math.min(T, Math.max(0, (t % loop) - 0.35) / slow), roll = calm ? 1 : Math.min(1, (t % loop) / 0.35);
+      table(H); if (s.guess) { stroke(s.guess.map(up2), INK, 3, [3, 8]); const g = up2(s.guess[Math.floor(s.guess.length * 0.55)]); label(W.lunar.expected, g[0] + 72, g[1] + 20, 'center', 17); }
       const ends = [];
       for (const b of [...s.balls].sort((a) => (a.who === 'real' ? -1 : 1))) {
         const line = b.line ? b.line.map(up2) : trail(b.at, T); ctx.globalAlpha = 0.35; stroke(line, b.who === 'real' ? WHITE : RED, 5); ctx.globalAlpha = 1;
         stroke(trail(b.at, Math.max(0.0001, u)), b.who === 'real' ? WHITE : RED, 6);
-        for (let k = 1; k <= 4; k++) if (u >= k * 0.1 - 1e-6) { const q = up2(b.at(k * 0.1)); disc(q[0], q[1], ballR() * 0.45, b.who === 'real' ? WHITE : RED, 2); }
+        for (let k = 1; k <= 4; k++) if (u >= k * beat - 1e-6) { const q = up2(b.at(k * beat)); disc(q[0], q[1], ballR() * 0.45, b.who === 'real' ? WHITE : RED, 2); }
         const p = u > 0 ? up2(b.at(u)) : up2({ x: -0.3 * (1 - roll), y: H });
         disc(p[0], p[1], ballR(), b.who === 'real' ? WHITE : RED);
         if (s.arrows && (u < T || calm)) {
@@ -91,9 +99,9 @@ window.WLPicture = function (S) {
           if (s.arrows === 'forward') { const f = b.law && u > 0 ? Ideas.forward(b.law, a) : 1; arrow(p[0] + ballR(), p[1], len * Math.min(1.9, f), 0, b.who === 'real' ? WHITE : RED); }
           else { const f = b.law ? WL.weightRate(b.law, a) / 0.4 : a / 0.4; if (u > 0) arrow(p[0] + (b.who === 'real' ? 1 : -1) * (ballR() + 13), p[1] - ballR(), 0, len * 1.5 * f, b.who === 'real' ? WHITE : RED); }
         }
-        ends.push({ t: b.who === 'real' ? 'Real ball' : 'Yours', x: X(b.at(T).x) });
+        ends.push({ t: b.who === 'real' ? W.real : W.mine, x: X(b.at(T).x) });
       }
-      if (s.balls.length > 1) names(ends);
+      if (s.balls.length > 1) names(ends); if (s.slip) mistake(s.slip);
     },
     shot(s, t) {
       const g = WL.GEO.basketball, loop = Math.max(s.real.seconds, Math.min(2, s.own.seconds)) * 1.6 + 1.7, now = calm ? 9 : Math.max(0, (t % loop) - 0.6) / 1.6;
@@ -118,40 +126,36 @@ window.WLPicture = function (S) {
         label(near ? (who === 'real' ? 'Real' : 'Yours') : `${who === 'real' ? 'Real ball' : 'Yours'}: ${Math.min(now, end).toFixed(1)} s`, near ? x + (who === 'real' ? 30 : -30) : x, cam.oy + 20, 'center', 18);
       }
     },
-    floor(s, t) { flashes(s, t, true); }, wall(s, t) { flashes(s, t, false); },
+    /** The ball at each flash. The lamps above throw its shadow on the floor, the lamp at the side throws it on the wall. */
+    apart(s, t) {
+      const f = real(s.v, s.h), T = lands(s.h), n = Math.floor(T * 10 + 1e-6), loop = T * SLOW + 1.8, u = s.told ? (calm ? T : Math.min(T, Math.max(0, (t % loop) - 0.3) / SLOW)) : 0, above = Y(s.h + 0.17), r = ballR(); table(s.h);
+      ctx.globalAlpha = 0.45; ctx.fillStyle = '#fff3b0'; ctx.fillRect(X(0.02), above, X(WALL) - X(0.02), Y(0) - above); ctx.globalAlpha = 1;
+      ctx.fillStyle = WHITE; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.fillRect(X(WALL), above, 0.07 * cam.k, Y(0) - above); ctx.strokeRect(X(WALL), above, 0.07 * cam.k, Y(0) - above);
+      for (const x of [0.25, 0.8]) lamp(X(x), above, 0); lamp(X(-0.13), Y(s.h + 0.1), -Math.PI / 2);
+      const both = (p, color, k) => {
+        const c = up2(p), a = [c[0], Y(0) + 1], b = [X(WALL) + 1, c[1]]; stroke([c, a], '#5f7f9b', 2.5, [5, 6]); stroke([c, b], '#5f7f9b', 2.5, [5, 6]);
+        for (const [q, rx, ry] of [[a, 0.95, 0.42], [b, 0.42, 0.95]]) { ctx.beginPath(); ctx.ellipse(q[0], q[1], r * rx, r * ry, 0, 0, 7); ctx.fillStyle = color === WHITE ? INK : color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke(); }
+        disc(c[0], c[1], r, color); if (k) { const ink = color === WHITE ? INK : RED; label(String(k), a[0], a[1] + r * 0.42 + 15, 'center', 18, ink); label(String(k), b[0] + Math.max(0.07 * cam.k, r * 0.5) + 14, b[1], 'center', 18, ink); }
+      };
+      if (!s.told) { for (let k = 0; k < s.ask; k++) both(f(k * 0.1), WHITE, k); if (!S.grab) { const w = 0.5 + 0.5 * Math.sin(t * 4), c = up2(s.put); ctx.globalAlpha = 0.6 * (1 - 0.6 * w); disc(c[0], c[1], r + 8 + 8 * w, null, 3); ctx.globalAlpha = 1; } both(s.put, RED, S.scene.put === s.from ? 0 : s.ask); return; }
+      ctx.globalAlpha = 0.55; both(s.put, RED); ctx.globalAlpha = 1;
+      for (let k = 0; k <= n; k++) if (u >= k * 0.1 - 1e-6) { both(f(k * 0.1), WHITE, k); if (k) { const a = up2(f((k - 1) * 0.1)), b = up2(f(k * 0.1)); stroke([[a[0] + 5, Y(0) + 42], [b[0] - 5, Y(0) + 42]], INK, 6); stroke([[X(WALL) - 22, a[1] + 4], [X(WALL) - 22, b[1] - 4]], INK, 6); } }
+      const c = up2(f(u)); disc(c[0], c[1], r, WHITE);
+    },
+    /** One dropped, two rolling, let go together. */
     race(s, t) {
-      const T = lands(), loop = T * SLOW + 1.7, u = s.wait ? 0 : calm ? T : Math.min(T, Math.max(0, (t % loop) - 0.4) / SLOW), a = real(s.v);
-      table(H); const X2 = 0.16; // the dropped ball starts just off the edge
-      const d = (q) => ({ x: X2 - 0.05, y: real(0)(q).y }), roll = (q) => ({ x: a(q).x, y: a(q).y });
-      for (let k = 1; k <= 4; k++) if (u >= k * 0.1 - 1e-6) { const p = up2(d(k * 0.1)), q = up2(roll(k * 0.1)); stroke([p, q], '#5f7f9b', 2.5, [6, 6]); disc(p[0], p[1], ballR() * 0.45, WHITE, 2); disc(q[0], q[1], ballR() * 0.45, '#ffd21f', 2); }
-      const p = up2(d(u)), q = up2(u > 0 ? roll(u) : { x: (wide < 600 ? -0.12 : -0.34) * (s.wait ? 1 : 1 - Math.min(1, (t % loop) / 0.4)), y: H });
-      if (u > 0) stroke([p, q], INK, 2.5, [6, 6]);
-      disc(p[0], p[1], ballR(), WHITE); disc(q[0], q[1], ballR(), '#ffd21f'); if (!s.wait) names([{ t: 'Dropped', x: X(X2 - 0.05) }, { t: 'Rolling', x: X(a(T).x) }]); if (s.wait) { arrow(q[0] + ballR() + 3, q[1], 0.1 * cam.k * s.v / 1.4, 0, '#ffd21f'); arrow(p[0], p[1] + ballR() + 3, 0, 0.12 * cam.k, WHITE); }
+      const T = lands(s.h), loop = T * SLOW + 1.7, u = s.wait ? 0 : calm ? T : Math.min(T, Math.max(0, (t % loop) - 0.4) / SLOW), run = Math.min(1, (t % loop) / 0.4); table(s.h);
+      const balls = [{ color: WHITE, at: (q) => ({ x: 0.11, y: real(0, s.h)(q).y }), name: 'Dropped' }, ...s.v.map((v, i) => ({ color: [YELLOW, '#e0641c'][i], at: real(v, s.h), v, from: wide < 600 ? [-0.05, -0.17][i] : [-0.12, -0.38][i], name: ['Slow', 'Fast'][i] }))];
+      for (let k = 1; k <= Math.floor(T * 10 + 1e-6); k++) if (u >= k * 0.1 - 1e-6) { const ps = balls.map((b) => up2(b.at(k * 0.1))); stroke([ps[0], ps[2]], '#5f7f9b', 2.5, [6, 6]); balls.forEach((b, i) => disc(ps[i][0], ps[i][1], ballR() * 0.45, b.color, 2)); }
+      const now = balls.map((b) => up2(u > 0 || !b.v ? b.at(u) : { x: b.from * (s.wait ? 1 : 1 - run), y: s.h })); if (u > 0) stroke([now[0], now[2]], INK, 2.5, [6, 6]);
+      balls.forEach((b, i) => { const p = now[i]; disc(p[0], p[1], ballR(), b.color); if (s.wait) b.v ? arrow(p[0], p[1] - ballR() - 12 - 20 * (i - 1), 0.09 * cam.k * b.v, 0, b.color) : arrow(p[0], p[1] + ballR() + 3, 0, 0.12 * cam.k, WHITE); });
+      if (!s.wait) names(balls.map((b) => ({ t: b.name, x: X(b.at(T).x) })));
     },
   };
   const WALL = 1.2;
-  /** The ball at each flash, with its shadow on the floor (lamp above) or on the wall (lamp at the side). */
-  function flashes(s, t, down) {
-    const f = real(s.v, s.h), T = lands(s.h), n = Math.floor(T * 10 + 1e-6), loop = T * SLOW + 1.8, u = s.told ? (calm ? T : Math.min(T, Math.max(0, (t % loop) - 0.3) / SLOW)) : 0;
-    table(s.h);
-    const lit = (pts) => { ctx.globalAlpha = 0.45; ctx.fillStyle = '#fff3b0'; ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.fill(); ctx.globalAlpha = 1; };
-    const lamp = (x, y, a) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); disc(0, 6, 9, '#ffd21f', 2.5); ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(-9, -12); ctx.lineTo(9, -12); ctx.lineTo(19, 6); ctx.lineTo(-19, 6); ctx.fill(); ctx.restore(); };
-    const far = Math.min(1.2, s.max ? 1.2 : 1), above = Y(s.h + 0.17);
-    if (down) { lit([[X(0.02), above], [X(far), above], [X(far), Y(0)], [X(0.02), Y(0)]]); for (const x of [0.15, 0.6, 1.05]) lamp(X(x), above, 0); }
-    else { lit([[X(0.03), Y(s.h + 0.1)], [X(WALL), Y(s.h + 0.1)], [X(WALL), Y(0)], [X(0.03), Y(0)]]); ctx.fillStyle = WHITE; ctx.fillRect(X(WALL), Y(s.h + 0.14), 0.07 * cam.k, Y(0) - Y(s.h + 0.14)); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(X(WALL), Y(s.h + 0.14), 0.07 * cam.k, Y(0) - Y(s.h + 0.14)); lamp(X(-0.13), Y(s.h + 0.1), -Math.PI / 2); }
-    const spot = (p) => (down ? [X(p.x), Y(0) + 1] : [X(WALL) + 1, Y(p.y) - ballR()]);
-    const shade = (p, color, w = 2.5) => { const [x, y] = spot(p); ctx.beginPath(); ctx.ellipse(x, y, down ? ballR() * 0.95 : ballR() * 0.42, down ? ballR() * 0.42 : ballR() * 0.95, 0, 0, 7); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = w; ctx.strokeStyle = INK; ctx.stroke(); return [x, y]; };
-    const num = (k, p, color) => { const [x, y] = spot(p); label(String(k), down ? x : x + Math.max(0.07 * cam.k, ballR() * 0.5) + 14, down ? y + ballR() * 0.42 + 15 : y, 'center', 18, color); };
-    const shown = s.told ? Array.from({ length: n + 1 }, (_, k) => k).filter((k) => u >= k * 0.1 - 1e-6) : s.seen;
-    for (const k of shown) { const p = f(k * 0.1), c = up2(p), q = spot(p); stroke([[c[0], c[1]], q], '#5f7f9b', 2.5, [5, 6]); disc(c[0], c[1], ballR(), WHITE); shade(p, INK); if (k) num(k, p); }
-    if (s.told) { const c = up2(f(u)); disc(c[0], c[1], ballR(), WHITE); }
-    if (s.told) for (const k of shown.slice(1)) { // the gaps, side by side
-      const a = spot(f((k - 1) * 0.1)), b = spot(f(k * 0.1)); if (down) stroke([[a[0] + 5, a[1] + 42], [b[0] - 5, b[1] + 42]], INK, 6); else stroke([[a[0] - 26, a[1] + 4], [b[0] - 26, b[1] - 4]], INK, 6);
-    }
-    const mine = down ? { x: s.put, y: 0 } : { x: 0, y: s.put }, at = spot(mine);
-    if (!s.told) { const w = 0.5 + 0.5 * Math.sin(t * 4); ctx.globalAlpha = 0.6 * (1 - 0.6 * w); disc(at[0], at[1], ballR() + 8 + 8 * w, null, 3); ctx.globalAlpha = 1; num(s.ask, mine, RED); }
-    if (s.told) { ctx.globalAlpha = 0.85; } shade(mine, RED, 3); ctx.globalAlpha = 1; if (s.told) label('Yours', at[0] - (down ? 0 : ballR() + 46), at[1] + (down ? -24 : 0), 'center', 17, RED);
-  }
+  function lamp(x, y, a) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); disc(0, 6, 9, YELLOW, 2.5); ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(-9, -12); ctx.lineTo(9, -12); ctx.lineTo(19, 6); ctx.lineTo(-19, 6); ctx.fill(); ctx.restore(); }
+  /** Rings the spot on their line where it goes wrong. */
+  function mistake(s) { const p = up2(s), r = ballR() * 1.35; ctx.setLineDash([5, 5]); disc(p[0], p[1], r, null, 3); ctx.setLineDash([]); ctx.font = '700 17px "National Park", sans-serif'; const half = ctx.measureText(s.text).width / 2; label(s.text, p[0] + r + half + 10, p[1] - r - 4, 'center', 17, RED); }
 
   let before = 0;
   function frame(ms) {

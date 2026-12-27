@@ -1,11 +1,11 @@
-/* The physics and the marking behind the later steps: the free throw, the car, the throw around the Earth and the Moon.
+/* The physics and the marking behind the later steps: the free throw, the throw around the Earth and the Moon.
    No drawing here, so all of it can be tested on its own. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'));
   else root.WLLessons = factory(root.WL);
 })(typeof self !== 'undefined' ? self : this, function (WL) {
   'use strict';
-  const G = WL.G, BALL = WL.GEO.basketball, CAR = WL.GEO.car, MPH = 0.44704;
+  const G = WL.G, BALL = WL.GEO.basketball;
 
   /* ---------- Which way is it being pushed? ---------- */
   /** The free throw at time t: where it is and how it's moving. */
@@ -31,18 +31,6 @@
     if (off <= 25) return 'right';
     if (off >= 140) return 'against';
     return along < 50 && along < off ? 'along' : off <= 80 && along < 100 ? 'mix' : 'other';
-  }
-
-  /* ---------- Braking ---------- */
-  /** Meters to stop with the brakes locked, from a speed in miles per hour. */
-  const stopping = (mph) => (mph * MPH) ** 2 / (2 * CAR.brake);
-  const stopSeconds = (mph) => mph * MPH / CAR.brake;
-  /** Nose position t seconds after braking starts. */
-  const carAt = (mph, t) => { const s = Math.min(t, stopSeconds(mph)); return mph * MPH * s - CAR.brake * s * s / 2; };
-  /** known: how far the slower car went. put: where they stopped the car that goes twice as fast. */
-  function readCar(put, known) {
-    const k = put / known;
-    return Math.abs(k - 4) <= 0.6 ? 'right' : Math.abs(k - 2) <= 0.35 ? 'double' : k < 4 ? 'near' : 'far';
   }
 
   /* ---------- Throwing a ball around the Earth ----------
@@ -82,5 +70,5 @@
     return { run, seconds: run[run.length - 1].t, out, on };
   }
 
-  return { TOP, shotAt, pushed, readPush, stopping, stopSeconds, carAt, readCar, LEDGE, toss, circling };
+  return { TOP, shotAt, pushed, readPush, LEDGE, toss, circling };
 });

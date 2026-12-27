@@ -12,19 +12,20 @@ Drag a ball off a table along the path you think it takes. Newton reads which id
 Everything runs in your browser. Your drawing never leaves your device.
 
 ## The guided path
-Ten steps. Only one is open at a time, and the next opens when you get a new case right, not when you press Next.
+Eight steps. Only one is open at a time. The next opens when you get one right, not when you press Next.
 
-1. **Draw it.** One drag. Scribbles don't count.
-2. **Forward, down, both at once.** Shadows on the floor and on the wall split the fall into two simple motions. You place the next shadow.
-3. **Try again,** with a ball twice as fast.
-4. **Free throw.** Drag an arrow for the push on the ball. It then flies as if you were right, beside the real shot.
-5. **Braking, and the Moon.** The same two rules stop a car and hold up an orbit.
-6. **Trick questions.** Newton picks the ones your earlier answers say will catch you.
-7. **Everything opens:** every step, a class code, and the lab.
+1. **Draw it.** One drag. Then watch Newton read your line: 400 ways a ball could move, dropping away until yours is left. It says how sure it is, rings the spot where your path goes wrong, and runs your idea on a free throw or a long fall.
+2. **Two shadows.** One lamp above, one at the side. You drag the ball to its next flash, and that one drag sets both how far forward and how far down. Newton tells you which of the two was off.
+3. **Three balls:** one dropped, one rolled, one rolled three times as fast. Which lands first?
+4. **On the Moon.** Same push, a sixth of the weight. You draw the whole path, then see the path Newton expected from your first line.
+5. **Free throw.** Drag an arrow for the push on the ball. It then flies as if you were right, beside the real shot.
+6. **Never land.** Throw a ball around the Earth, then say what pulls on the Moon.
+7. **Trick questions.** Newton picks the ones your earlier answers say will catch you.
+8. **Everything opens:** every step, a class code, and the lab.
 
-A wrong answer runs, so you see what it would lead to, and then you get another case. The first two lessons swap places if your mistake was about falling.
+A wrong answer runs, so you see what it would lead to, and then you get another case. A right first answer moves straight on: about 20 screens in all.
 
-`app/ideas.js` reads the idea from the line alone, using the second network below. `app/lessons.js` holds the physics and the marking of the later steps.
+Both networks below do the reading: `app/ideas.js` turns it into one plain idea. `app/lessons.js` holds the physics and the marking of the later steps.
 
 ## The lab
 `app/lab.html` is the open-ended part.

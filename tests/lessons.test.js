@@ -22,15 +22,6 @@ test('the arrow on the way up and on the way down', () => {
   const up = L.shotAt(0.15), late = L.shotAt(L.TOP + 0.25), read = (s, x, y) => L.readPush({ x, y }, { x: 0, y: -1 }, { x: s.vx, y: s.vy });
   assert.equal(read(up, 0, -1), 'right'); assert.equal(read(up, up.vx, up.vy), 'along'); assert.equal(read(late, 0, -1), 'right'); assert.equal(read(late, late.vx, late.vy), 'along');
 });
-test('twice the speed takes four times as far and twice as long to stop', () => {
-  near(L.stopping(60) / L.stopping(30), 4, 1e-9); near(L.stopSeconds(60) / L.stopSeconds(30), 2, 1e-9);
-  WL.GEO.car.speeds.forEach((mph, i) => near(L.stopping(mph), WL.GEO.car.marks[i], 0.3));
-  near(L.carAt(60, 99), L.stopping(60), 1e-9);
-});
-test('the car answer: four times is right, twice is its own mistake', () => {
-  const d = L.stopping(30);
-  assert.equal(L.readCar(4 * d, d), 'right'); assert.equal(L.readCar(3.5 * d, d), 'right'); assert.equal(L.readCar(2 * d, d), 'double'); assert.equal(L.readCar(3 * d, d), 'near'); assert.equal(L.readCar(1.2 * d, d), 'near'); assert.equal(L.readCar(5.2 * d, d), 'far');
-});
 test('a throw around the Earth lands, circles or leaves', () => {
   assert.equal(L.toss(0.4).fate, 'lands'); assert.equal(L.toss(0.9).fate, 'lands'); assert.equal(L.toss(1).fate, 'circles'); assert.equal(L.toss(1.2).fate, 'circles'); assert.equal(L.toss(1.5).fate, 'leaves');
   assert.ok(L.toss(0.8).angle > L.toss(0.5).angle, 'a faster throw gets farther round');

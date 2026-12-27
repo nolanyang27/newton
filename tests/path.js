@@ -35,56 +35,53 @@ async function open(browser, size, hash = '', more = {}) {
   return t;
 }
 
-/** The whole path. Each lesson gets one wrong answer first, then right ones. */
-async function whole(t, shape) {
-  const is = async (step) => { const r = await t.read(); assert.equal(r.step, step, r.ask); await t.tidy(); await t.snap(step); };
-  await is('drop'); await t.draw(shape); await t.settle(); assert.equal((await t.read()).idea, shape); await t.tidy(); await t.snap('compare'); await t.go();
-  if (shape !== 'right') { assert.match((await t.read()).ask, /^Then /); await t.page.waitForTimeout(700); await t.snap('what-if'); await t.go(); }
-  for (const step of ['steady', 'waits'].includes(shape) ? ['down', 'forward'] : ['forward', 'down']) {
-    await is(step); await t.mark(step === 'forward' ? -0.09 : 0.1); assert.doesNotMatch((await t.read()).ask, /^Yes/); await t.go();
-    assert.equal((await t.read()).step, step, 'a wrong answer must not open the next step'); await t.mark(0); assert.match((await t.read()).ask, /got/); await t.snap(step); await t.go();
-  }
-  await is('both'); await t.page.click('[data-choice="drop"]'); await t.settle(); await t.go(); await t.page.click('[data-choice="same"]'); await t.settle(); await t.go();
-  await is('again'); await t.draw('right', 1); await t.settle(); assert.match((await t.read()).ask, /farther/); await t.go(); await t.draw('right', 1.04 / 0.7); await t.settle(); await t.go();
-  await is('shot'); await t.pull(0.9, 0); await t.go(); await t.tidy(); assert.match((await t.read()).ask, /push/); await t.go(); await t.pull(0, -0.9); await t.go(); await t.go();
-  await is('car'); { const m = await t.scene(); await t.pull(m.truth / 2 - m.put, 0); await t.go(); assert.match((await t.read()).ask, /doubled/); await t.snap('car'); await t.go(); const n = await t.scene(); await t.pull(n.truth - n.put, 0); await t.go(); await t.go(); }
-  await is('moon'); await t.pull(0.45, 0); await t.go(); await t.page.waitForFunction(() => /landed/.test(document.getElementById('ask').textContent)); await t.go();
-  await t.pull(0.95, 0); await t.go(); await t.page.waitForFunction(() => /never lands/.test(document.getElementById('ask').textContent), null, { timeout: 9000 }); await t.snap('orbit'); await t.go();
-  await t.page.click('[data-choice="none"]'); await t.settle(); assert.match((await t.read()).ask, /straight/); await t.go();
-  { const m = await t.scene(), k = 0.7 / m.r; await t.pull(-m.from.x * k, (1.68 - m.from.y) * k); await t.go(); assert.match((await t.read()).ask, /^Yes/); await t.go(); assert.match((await t.read()).ask, /falling ball/); await t.go(); }
-  await is('tricks'); let wrong = true;
-  for (let i = 0; i < 6; i++) {
-    const m = await t.scene(), { ask } = await t.read(); if (/Nothing left/.test(ask)) break; await t.snap('trick');
+/** The whole path. slips: give one wrong answer in every lesson first. Without it, every answer after the first line is right. */
+async function whole(t, shape, slips = true) {
+  const is = async (step) => { const r = await t.read(); assert.equal(r.step, step, r.ask); await t.tidy(); await t.snap(step); }, got = async (re) => { const r = await t.read(); assert.match(r.ask, re); await t.tidy(); };
+  await is('drop'); await t.draw(shape); await t.settle(); if (OUT) { await t.snap('reading'); } await t.page.waitForSelector('#go', { timeout: 6000 }); await t.settle(); assert.equal((await t.read()).idea, shape); assert.match(await t.page.textContent('#note'), /% sure/); await t.tidy(); await t.snap('compare'); await t.go();
+  if (shape !== 'right') { await got(/^Then /); await t.page.waitForTimeout(700); await t.snap('what-if'); await t.go(); }
+  await is('apart'); const place = async (dx, dy) => { const m = await t.scene(); await t.drag([{ ...m.put, up: true }, { x: m.truth.x + dx, y: m.truth.y + dy, up: true }]); await t.snap('apart-put'); await t.go(); };
+  if (slips) { await place(-0.12, 0); await got(/^Down is right/); await t.go(); assert.equal((await t.read()).step, 'apart', 'a wrong answer must not open the next step'); await place(0, 0.15); await got(/^Forward is right/); await t.snap('apart-told'); await t.go(); }
+  await place(0, 0); await got(/^You got it/); await t.snap('apart-told'); await t.go();
+  await is('race'); if (slips) { await t.page.click('[data-choice="drop"]'); await t.settle(); await got(/^They all/); await t.go(); await t.snap('race'); } await t.page.click('[data-choice="same"]'); await t.settle(); await got(/^You got it/); await t.snap('race-told'); await t.go();
+  await is('lunar'); if (slips) { await t.draw('right', 0.63); await t.settle(); await got(/farther/); await t.go(); } await t.draw('right', 1.08 / 0.7); await t.settle(); await got(/^You got it/); await t.snap('lunar-told'); assert.equal(await t.page.isVisible('#note'), shape !== 'right'); await t.go();
+  await is('shot'); if (slips) { await t.pull(0.9, 0); await t.go(); await got(/push/); await t.snap('shot-told'); await t.go(); } await t.pull(0, -0.9); await t.go(); await got(/^You got it/); await t.snap('shot-told'); await t.go();
+  await is('orbit'); const said = (re) => t.page.waitForFunction((r) => new RegExp(r).test(document.getElementById('ask').textContent), re, { timeout: 9000 });
+  if (slips) { await t.pull(0.45, 0); await t.go(); await said('landed'); await t.settle(); await t.snap('orbit-landed'); } await t.pull(0.95, 0); await t.go(); await said('never lands'); await t.snap('orbit-told'); await t.go();
+  if (slips) { await t.page.click('[data-choice="none"]'); await t.settle(); await got(/straight/); await t.go(); } { const m = await t.scene(), k = 0.7 / m.r; await t.pull(-m.from.x * k, (1.68 - m.from.y) * k); await t.go(); await got(/^You got it/); await t.snap('pull-told'); await t.go(); }
+  await is('tricks'); let wrong = slips;
+  for (let i = 0; i < 3 && (await t.read()).step === 'tricks'; i++) {
+    const m = await t.scene(); await t.snap('trick');
     if (m.kind === 'weights') { const a = m.put; await t.pull(0, wrong ? -a * 0.3 : -a); await t.go(); }
     if (m.kind === 'runner') await t.drag(Array.from({ length: 16 }, (_, k) => ({ x: wrong ? 0.01 : 1.5 * k / 15, y: 1.225 * (1 - (k / 15) ** 2) - (k === 15 ? 0.05 : 0) })));
     if (m.kind === 'string') await t.drag(Array.from({ length: 16 }, (_, k) => { const a = k / 15; return wrong ? { x: Math.cos(a * 1.2), y: 1.2 + Math.sin(a * 1.2) } : { x: 1, y: 1.2 + 1.1 * a }; }));
-    await t.page.waitForTimeout(1300); const r = await t.read(); assert.equal(/^Yes/.test(r.ask), !wrong, `${m.kind}: ${r.ask}`); await t.snap('trick-told'); await t.tidy(); wrong = false; await t.go();
+    await t.page.waitForTimeout(1300); const r = await t.read(); assert.equal(/^You got it/.test(r.ask), !wrong, `${m.kind}: ${r.ask}`); await t.snap('trick-told'); await t.tidy(); wrong = false; await t.go();
   }
-  await t.go(); await is('open'); assert.match((await t.read()).ask, shape === 'right' ? /right from your first/ : /started with the red/);
+  await is('open'); assert.match((await t.read()).ask, shape === 'right' ? /right from the start/ : /started with the red/);
 }
 
 for (const size of ['laptop', 'phone']) for (const shape of Object.keys(SHAPES)) test(`${size}: whole path, first line ${shape}`, async (b) => {
   const t = await open(b, size); await whole(t, shape);
   const code = await t.page.textContent('#code'); const { read } = require('../app/code.js'), c = read(code.split(': ')[1]);
   assert.equal(c.first, { right: 'keep-accel', stops: 'quit-accel', runsout: c.first, waits: 'keep-wait', steady: 'keep-steady', swoop: 'grow-steady' }[shape]); assert.equal(Object.values(c.hidden).filter(Boolean).length, 1);
-  await t.page.click('.rail li:nth-child(6) button'); await t.settle(); assert.equal((await t.read()).step, 'shot'); assert.deepEqual(t.errors, []);
+  await t.page.click('.rail li:nth-child(5) button'); await t.settle(); assert.equal((await t.read()).step, 'shot'); assert.deepEqual(t.errors, []);
 });
-test('small laptop: whole path fits', async (b) => { const t = await open(b, 'small'); await whole(t, 'runsout'); assert.deepEqual(t.errors, []); });
+test('small laptop: whole path fits, every answer right after the first line', async (b) => { const t = await open(b, 'small'); await whole(t, 'runsout', false); assert.deepEqual(t.errors, []); });
 test('laptop: the lab opens in the universe of their first line', async (b) => {
-  const t = await open(b, 'laptop'); await t.draw('steady'); await t.settle(); await t.page.evaluate(() => window.__path.start('open')); await t.settle(); await t.page.click('#go'); await t.page.waitForURL(/lab\.html#keep-steady/); await t.page.waitForTimeout(1200);
+  const t = await open(b, 'laptop'); await t.draw('steady'); await t.page.waitForSelector('#go'); await t.page.evaluate(() => window.__path.start('open')); await t.settle(); await t.page.click('#go'); await t.page.waitForURL(/lab\.html#keep-steady/); await t.page.waitForTimeout(1200);
   assert.equal(await t.page.evaluate(() => document.body.dataset.world), 'basketball'); assert.deepEqual(t.errors, []);
 });
-test('laptop: later steps are locked until the end', async (b) => { const t = await open(b, 'laptop'); assert.equal(await t.page.locator('.rail button').count(), 0); assert.equal(await t.page.locator('.rail .locked').count(), 9); assert.equal(await t.page.locator('button:visible').count(), 0); });
-for (const [name, path, says] of [['zigzag', Array.from({ length: 25 }, (_, i) => ({ x: i % 2 ? 0.7 : 0.05, y: 0.78 - i * 0.034 })), /all over the place/], ['stops in the air', [{ x: 0, y: H }, { x: 0.3, y: 0.6 }], /Where does it go/], ['tap', [{ x: 0, y: H }], /Where does it go/], ['up and away', [{ x: 0, y: H }, { x: 0.3, y: 1 }, { x: 0.9, y: 1.1 }], /Where does it go/]])
+test('laptop: later steps are locked until the end', async (b) => { const t = await open(b, 'laptop'); assert.equal(await t.page.locator('.rail button').count(), 0); assert.equal(await t.page.locator('.rail .locked').count(), 7); assert.equal(await t.page.locator('button:visible').count(), 0); });
+for (const [name, path, says] of [['zigzag', Array.from({ length: 25 }, (_, i) => ({ x: i % 2 ? 0.7 : 0.05, y: 0.78 - i * 0.034 })), /too messy/], ['stops in the air', [{ x: 0, y: H }, { x: 0.3, y: 0.6 }], /Where does it go/], ['tap', [{ x: 0, y: H }], /Where does it go/], ['up and away', [{ x: 0, y: H }, { x: 0.3, y: 1 }, { x: 0.9, y: 1.1 }], /Where does it go/]])
   test(`laptop: a scribble doesn't count: ${name}`, async (b) => { const t = await open(b, 'laptop'); await t.drag(path.map((p) => ({ ...p, up: true }))); await t.settle(); const r = await t.read(); assert.match(r.ask, says); assert.equal(await t.page.isVisible('#go'), false); assert.deepEqual(t.errors, []); });
 test('laptop: keyboard only', async (b) => {
   const t = await open(b, 'laptop'), key = async (k, n) => { for (let i = 0; i < n; i++) await t.page.keyboard.press(k); }; await t.page.focus('#stage');
   for (let i = 0; i < 40 && await t.page.evaluate(() => window.__path.S.act === 'drag'); i++) { await key('ArrowRight', 1); await key('ArrowDown', 1 + (i > 6) + (i > 12)); }
-  await t.settle(); assert.ok((await t.read()).idea);
-  await t.page.evaluate(() => window.__path.start('shot')); await t.settle(); await t.page.focus('#stage'); await key('ArrowDown', 3); await t.page.focus('#go'); await key('Enter', 1); await t.settle(); assert.match((await t.read()).ask, /^Yes/); assert.deepEqual(t.errors, []);
+  await t.page.waitForSelector('#go'); assert.ok((await t.read()).idea);
+  await t.page.evaluate(() => window.__path.start('shot')); await t.settle(); await t.page.focus('#stage'); await key('ArrowDown', 3); await t.page.focus('#go'); await key('Enter', 1); await t.settle(); assert.match((await t.read()).ask, /^You got it/); assert.deepEqual(t.errors, []);
 });
-test('phone: reduced motion shows each answer without playing it', async (b) => { const t = await open(b, 'phone', '', { reducedMotion: 'reduce' }); await t.draw('runsout'); await t.settle(); await t.snap('still'); await t.go(); await t.snap('still'); assert.deepEqual(t.errors, []); });
-test('laptop: how it read the line opens and closes', async (b) => { const t = await open(b, 'laptop'); await t.draw('waits'); await t.settle(); await t.page.click('#how'); assert.equal(await t.page.isVisible('#know'), true); assert.equal(await t.page.locator('#bars li').count(), 3); await t.page.click('#knowClose'); assert.equal(await t.page.isVisible('#know'), false); });
+test('phone: reduced motion shows each answer without playing it', async (b) => { const t = await open(b, 'phone', '', { reducedMotion: 'reduce' }); await t.draw('runsout'); await t.page.waitForSelector('#go'); await t.settle(); await t.snap('still'); await t.go(); await t.snap('still'); assert.deepEqual(t.errors, []); });
+test('laptop: the reading narrows 400 ways down as it sees more of the line', async (b) => { const t = await open(b, 'laptop'); await t.draw('waits'); const f = await t.page.evaluate(() => window.__path.S.scene.frames.map((x) => x.fit)); assert.ok(f[0] > 60 && f.at(-1) < f[0] / 3, f.join(' ')); await t.page.waitForSelector('#go'); assert.deepEqual(t.errors, []); });
 
 (async () => {
   let failed = 0;
