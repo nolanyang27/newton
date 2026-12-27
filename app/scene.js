@@ -9,7 +9,7 @@
 
   /* Where things are, in meters. engine.js (WL.GEO) owns the physics; these match INTERFACE.md. */
   var TABLE = { edgeY: 0.784, ballR: 0.04, left: -0.62 };
-  var HOOP = { releaseY: 2.1, x: 4.19, y: 3.05, rim: 0.23, board: 4.57, ballR: 0.12 };
+  var HOOP = { releaseY: 2.1, x: 4.19, y: 3.05, rim: 0.23, clean: 0.11, board: 4.57, ballR: 0.12 };
   var ROAD = { from: -8, to: 75, stops: [14, 55] };
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -131,12 +131,11 @@
       var aw = R - L, ah = B - Tp, small = W <= 760 || (W <= 1000 && H > W), v = { L: L, T: Tp, R: R, B: B, aw: aw, ah: ah, small: small };
       var land = small ? 26 : clamp(ah * 0.14, 56, 120);
       v.floor = B - land;
-      v.unit = small ? 0.8 : 1;
       if (s.world === 'basketball') {
         v.k = Math.min((aw - 24) / 6.5, (v.floor - Tp) / 5.1);
         v.ox = L + (aw - 6.5 * v.k) / 2 + 1.0 * v.k; v.oy = v.floor;
       } else if (s.world === 'car') {
-        v.car = clamp(aw * 0.13, 58, 118);
+        v.car = Math.min(clamp(aw * 0.13, 58, 118), (v.floor - Tp) * 0.32);
         v.k = (aw - v.car - 26) / (ROAD.to - ROAD.from);
         v.ox = L + v.car + 6 - ROAD.from * v.k; v.oy = v.floor;
       } else if (s.world === 'moon') {
@@ -161,9 +160,10 @@
       ctx.fillStyle = p.sky; ctx.fillRect(0, 0, W, H);
       if (!p.real || s.world === 'moon') return;
       var drift = s.calm ? 0 : Math.sin((s.clock || 0) / 9) * 14; // only the real universe has clouds
-      if (s.world === 'basketball') { T.cloud(p, v.L + v.aw * 0.17 + drift, v.T + v.ah * 0.12, v.small ? 0.5 : 0.9); return; }
-      T.cloud(p, v.L + v.aw * 0.62 + drift, v.T + v.ah * 0.13, v.unit * (v.small ? 0.6 : 1));
-      T.cloud(p, v.L + v.aw * 0.87 - drift, v.T + v.ah * 0.3, v.unit * (v.small ? 0.45 : 0.7));
+      var u = v.small ? 0.55 : clamp(v.ah / 700, 0.5, 1);
+      if (s.world === 'basketball') T.cloud(p, v.L + v.aw * 0.17 + drift, v.T + v.ah * 0.12, u * 0.9);
+      else if (s.world === 'car') T.cloud(p, v.L + v.aw * 0.7 + drift, v.T + (v.floor - v.T) * 0.74, u * 0.75);
+      else { T.cloud(p, v.L + v.aw * 0.62 + drift, v.T + v.ah * 0.16, u); T.cloud(p, v.L + v.aw * 0.87 - drift, v.T + v.ah * 0.32, u * 0.7); }
     }
 
     /* Solid ground: a shelf that starts beside the panel and runs off the window. */
@@ -188,13 +188,13 @@
       if (has(s.ghost)) { ctx.globalAlpha = 0.45; T.stroke(p.pen, pen * 0.9, true); T.path(s.ghost.map(v.pos)); ctx.globalAlpha = 1; }
 
       if (has(s.drawing)) {
-        T.stroke(p.pen, pen * (running || has(s.pair) ? 0.7 : 1.8)); T.path(s.drawing.map(v.pos));
+        T.stroke(p.pen, pen * (running ? 0.8 : 1.8), running && has(s.fit)); T.path(s.drawing.map(v.pos));
       }
-      if (has(s.fit)) { T.stroke(p.ink, pen * 0.7); T.path(s.fit.map(v.pos)); }
+      if (has(s.fit)) { T.stroke(p.pen, pen * 0.7); T.path(s.fit.map(v.pos)); }
 
       // The ball reaches the edge at a steady speed: evenly spaced strobe balls on the table top.
       var ball = s.ball || { x: 0, y: TABLE.edgeY };
-      if (!running && !has(s.pair)) {
+      if (ph === 'intro' || ph === 'draw') {
         for (var i = 1; i <= 3; i++) {
           var b = v.pos({ x: ball.x - i * 0.17, y: TABLE.edgeY });
           if (b.x < x0 + r * 0.6 || ball.y < TABLE.edgeY - 0.01) break;
@@ -218,7 +218,7 @@
         if (ph === 'draw' && !has(s.drawing) && !s.inking) {
           var pulse = s.calm ? 0 : 3 * Math.sin((s.clock || 0) * 3);
           T.stroke(p.ink, pen * 0.6, true); T.circle(c.x, c.y, r + 11 + pulse); ctx.stroke();
-          T.text('Start here', c.x + r + 24, c.y, v.small ? 16 : 20, p.ink);
+          T.text('Start here', c.x, c.y - r - 32, v.small ? 16 : 20, p.ink, 'center');
         }
       }
 
@@ -233,6 +233,19 @@
     }
 
     /* ---------- basketball ---------- */
+    /* When a shot drops through the rim, the net catches it: the picture ends there. */
+    function goal(run) {
+      for (var i = 1; run && i < run.length; i++) {
+        var a = run[i - 1], b = run[i];
+        if (a.y >= HOOP.y && b.y < HOOP.y) {
+          var k = (a.y - HOOP.y) / (a.y - b.y), x = a.x + (b.x - a.x) * k, t = a.t + (b.t - a.t) * k;
+          if (Math.abs(x - HOOP.x) > HOOP.clean) continue;
+          return { goal: t, run: run.slice(0, i).concat([{ t: t, x: x, y: HOOP.y }, { t: t + 0.16, x: HOOP.x, y: HOOP.y - 0.55 }]) };
+        }
+      }
+      return { goal: null, run: run };
+    }
+
     function basketball(p, s, v) {
       ground(p, v, v.floor);
       function P(x, y) { return v.pos({ x: x, y: y }); }
@@ -249,36 +262,45 @@
 
       L([[HOOP.board + 0.5, 0.03], [HOOP.board + 0.5, y + 0.3], [HOOP.board, y + 0.3]], pen * 2);
       L([[HOOP.board, y - 0.1], [HOOP.board, y + 0.95]], pen * 2);
-      var swish = s.outcome === 'kept' ? 0.1 : 0;
+      var t = s.t == null ? 1e9 : s.t, mine = goal(s.run), theirs = goal(s.real);
+      var since = mine.goal == null ? -1 : t - mine.goal, sway = 0, drop = 0;
+      if (since >= 0) { // the net gives, then settles
+        var fade = Math.exp(-since * 5);
+        sway = 0.16 * fade * Math.sin(since * 22); drop = 0.16 * fade;
+        T.stroke(p.ink, pen * 1.2);
+        [[-0.52, 0.12, -0.74, 0.2], [-0.42, 0.34, -0.58, 0.5], [-0.17, 0.44, -0.21, 0.66], [0.1, 0.4, 0.17, 0.6]].forEach(function (q) {
+          var a = P(x + q[0], y + q[1]), b = P(x + q[2], y + q[3]); T.line(a.x, a.y, b.x, b.y);
+        });
+      }
       for (var i = 0; i <= 4; i++) {
         var a = -HOOP.rim + i * HOOP.rim / 2;
-        L([[x + a, y], [x + a * 0.55 + 0.06, y - 0.42 - swish]], pen * 0.55, p.paper);
-        L([[x + a, y], [x + a * 0.55 - 0.06, y - 0.42 - swish]], pen * 0.55, p.paper);
+        L([[x + a, y], [x + a * 0.55 + 0.06 + sway, y - 0.42 - drop]], pen * 0.55, p.paper);
+        L([[x + a, y], [x + a * 0.55 - 0.06 + sway, y - 0.42 - drop]], pen * 0.55, p.paper);
       }
-      var t = s.t == null ? 1e9 : s.t;
-      T.strobe(p, s.real, t, TICK, v.pos, r, true);
-      T.strobe(p, s.run, t, TICK, v.pos, r, false);
+      T.strobe(p, theirs.run, t, TICK, v.pos, r, true);
+      T.strobe(p, mine.run, t, TICK, v.pos, r, false);
       if (!has(s.run)) { var c = v.pos(s.ball || { x: 0, y: HOOP.releaseY }); T.solid(p, c.x, c.y, r, true); }
       L([[x - HOOP.rim, y], [HOOP.board, y]], pen * 1.5);
     }
 
     /* ---------- cars: two roads, one above the other, same scale ---------- */
     function car(p, s, v) {
-      var cars = s.cars || [], gap = v.floor - v.T, shelf = v.small ? 26 : 44, y60 = v.T + gap * 0.47;
+      var cars = s.cars || [], gap = v.floor - v.T, tight = v.small || gap < 330, shelf = tight ? 26 : 44, y60 = v.T + gap * 0.45;
+      var mast = Math.min(tight ? 62 : 98, v.floor - y60 - shelf - 34);
       [[y60, y60 + shelf, 1], [v.floor, 0, 0]].forEach(function (q) {
-        var road = q[0], n = q[2], me = cars[n], real = s.realCars && s.realCars[n], fs = v.small ? 14 : 19;
+        var road = q[0], n = q[2], me = cars[n], real = s.realCars && s.realCars[n], fs = tight ? 14 : 19;
         ground(p, v, road, q[1]);
-        flag(p, v, 0, road, 'Brakes on', false, 'right');
-        flag(p, v, ROAD.stops[n], road, ROAD.stops[n] + ' m', true, 'center');
+        flag(p, v, 0, road, 'Brakes on', false, 'right', mast, tight);
+        flag(p, v, ROAD.stops[n], road, ROAD.stops[n] + ' m', true, 'center', mast, tight);
         if (me && me.x > 0) { T.stroke(p.pen, pen * 1.4); T.line(v.ox, road + 9, v.ox + Math.min(me.x, 200) * v.k, road + 9); }
         if (real) carBody(p, v.ox + real.x * v.k, road, v.car, true);
         carBody(p, v.ox + (me ? me.x : -5) * v.k, road, v.car, false);
-        T.text((me && me.mph || (n ? 60 : 30)) + ' mph', v.R - 14, road + (v.small ? 13 : 23), fs * 1.1, p.ink, 'right', 700);
+        T.text((me && me.mph || (n ? 60 : 30)) + ' mph', v.R - 14, road + (tight ? 13 : 23), fs * 1.1, p.ink, 'right', 700);
       });
     }
 
-    function flag(p, v, x, road, text, real, align) {
-      var sx = v.ox + x * v.k, h = v.small ? 62 : 98, size = v.small ? 13 : 17;
+    function flag(p, v, x, road, text, real, align, h, tight) {
+      var sx = v.ox + x * v.k, size = tight ? 13 : 17;
       T.stroke(p.ink, pen * 0.7, real); T.line(sx, road - pen, sx, road - h);
       T.text(text, sx + (align === 'right' ? pen : 0), road - h - size * 0.8, size, p.ink, align);
     }
@@ -325,9 +347,11 @@
       T.stroke(p.ink, pen); T.circle(v.ox, v.oy, R); ctx.stroke();
 
       var t = s.t == null ? 1e9 : s.t, m;
+      var mine = s.run; // the bodies are drawn large, so a falling Moon stops where the drawings touch
+      if (has(mine)) for (var i = 1; i < mine.length; i++) if (Math.hypot(mine[i].x, mine[i].y) < 0.29) { mine = mine.slice(0, i + 1); break; }
       T.strobe(p, s.real, t, 2, v.pos, r, true);
-      T.strobe(p, s.run, t, 2, v.pos, r, false);
-      if (has(s.run)) m = v.pos(at(s.run, t)); else { m = v.pos(s.ball || { x: 1, y: 0 }); T.solid(p, m.x, m.y, r, true); }
+      T.strobe(p, mine, t, 2, v.pos, r, false);
+      if (has(mine)) m = v.pos(at(mine, t)); else { m = v.pos(s.ball || { x: 1, y: 0 }); T.solid(p, m.x, m.y, r, true); }
       ctx.fillStyle = p.ink; ctx.globalAlpha = 0.4;
       T.circle(m.x - r * 0.32, m.y - r * 0.22, r * 0.24); ctx.fill();
       T.circle(m.x + r * 0.34, m.y + r * 0.3, r * 0.16); ctx.fill();
