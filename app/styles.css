@@ -1,0 +1,198 @@
+/* Wrong Law. The page is the universe: one full-window scene, words standing in its sky. */
+@font-face {
+  font-family: "National Park";
+  src: url("fonts/national-park.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/* ---------- Color. Each universe has its own sky and ground; scene.js reads these too. ---------- */
+:root, [data-universe] {
+  --ink: #16264a;
+  --pen: #c9200a;
+  --button: #ffd21f;
+  --paper: #ffffff;
+  --sky: #f3f6fa;
+  --ground: #cfd8e4;
+}
+[data-universe="keep-accel"]  { --sky: #93d2fa; --ground: #5db277; }
+[data-universe="keep-steady"] { --sky: #d3c6fa; --ground: #a391e0; }
+[data-universe="keep-wait"]   { --sky: #f1cf8f; --ground: #c4924c; }
+[data-universe="fade-accel"]  { --sky: #a9e4ca; --ground: #5aaa90; }
+[data-universe="fade-steady"] { --sky: #cbd7a8; --ground: #96a664; }
+[data-universe="fade-wait"]   { --sky: #ffc19b; --ground: #d67f55; }
+[data-universe="quit-accel"]  { --sky: #f9bdd5; --ground: #dd7da6; }
+[data-universe="quit-steady"] { --sky: #d3d7e0; --ground: #9ba3b7; }
+[data-universe="quit-wait"]   { --sky: #ffc4c0; --ground: #de8781; }
+[data-universe="grow-accel"]  { --sky: #f3e6a2; --ground: #c2ab50; }
+[data-universe="grow-steady"] { --sky: #d3ea8e; --ground: #97b348; }
+[data-universe="grow-wait"]   { --sky: #e8c3f5; --ground: #bc86d1; }
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--sky); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 450 1.125rem/1.45 "National Park", "Trebuchet MS", sans-serif;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+h1, h2, p, ol, ul, fieldset { margin: 0; padding: 0; border: 0; }
+ol, ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#stage:focus-visible { outline-offset: -6px; }
+body[data-step="draw"] #stage { cursor: crosshair; }
+body[data-step="flash"] #stage { cursor: pointer; }
+
+/* ---------- Header ---------- */
+.top {
+  position: fixed; z-index: 2; inset: 0 0 auto 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+  padding: 1.25rem 2.25rem;
+  pointer-events: none;
+}
+.top > * { pointer-events: auto; }
+.brand { font-weight: 800; font-size: 1.375rem; letter-spacing: -0.01em; text-decoration: none; }
+.steps { display: flex; gap: 1.5rem; font-size: 1rem; }
+.steps li { padding-bottom: 0.2rem; border-bottom: 3px solid transparent; }
+.steps li[aria-current="step"] { font-weight: 700; border-color: var(--ink); }
+
+/* ---------- Panel: no card, the words stand in the sky ---------- */
+#panel {
+  position: fixed; z-index: 1;
+  left: 2.25rem; top: 5rem; bottom: 1.5rem;
+  width: clamp(20rem, 29vw, 26rem);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 0.25rem 0.5rem 0.5rem 0.25rem; margin-left: -0.25rem;
+  scrollbar-width: thin; scrollbar-color: var(--ink) transparent;
+}
+.step { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
+.step > * { max-width: 100%; }
+
+.ask { font-weight: 750; font-size: clamp(2.25rem, 3.7vw, 3.5rem); line-height: 1; letter-spacing: -0.025em; text-wrap: balance; }
+.outcome .ask { font-size: clamp(1.75rem, 2.5vw, 2.375rem); line-height: 1.05; }
+.outcome { display: grid; gap: 0.5rem; }
+.say { text-wrap: pretty; }
+.note { font-size: 1rem; }
+
+/* ---------- Buttons: the same round stroke as the drawing ---------- */
+button { cursor: pointer; }
+.primary, .quiet, .chip, .answer, .world {
+  min-height: 2.75rem;
+  border: 2.5px solid var(--ink);
+  border-radius: 1.75rem;
+  background: transparent;
+  padding: 0.4rem 1.1rem;
+  font-weight: 600;
+  text-align: left;
+}
+.primary { background: var(--button); min-height: 3.375rem; padding: 0.6rem 1.6rem; font-size: 1.25rem; font-weight: 700; }
+.primary:active, .quiet:active, .chip:active, .answer:active { transform: translateY(2px); }
+.quiet { border-color: transparent; padding-inline: 0.25rem; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+.chip:hover, .answer:hover, .world:hover { background: var(--paper); }
+.quiet:hover { text-decoration-thickness: 4px; }
+button:disabled { opacity: 0.45; cursor: default; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.75rem; }
+.samples { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.samples .chip { font-size: 1rem; }
+
+/* ---------- Law ---------- */
+.law { display: grid; gap: 1rem; }
+.law-name { font-weight: 800; font-size: clamp(2.5rem, 4.6vw, 4.25rem); line-height: 0.95; letter-spacing: -0.03em; text-wrap: balance; }
+.rules { display: grid; gap: 0.85rem; }
+.rule-label { display: block; font-size: 1rem; }
+.rule-text { display: block; font-weight: 700; font-size: 1.25rem; line-height: 1.25; }
+
+/* ---------- Worlds ---------- */
+.worlds { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.world { display: inline-flex; align-items: center; gap: 0.4rem; padding-inline: 0.65rem 0.8rem; font-size: 1rem; }
+.world::before { content: ""; flex: none; width: 0.95rem; height: 0.95rem; border: 2.5px solid currentColor; border-radius: 50%; }
+.world[data-result="kept"]::before { background: currentColor; }
+.world[data-result="broken"]::before { border: 0; border-radius: 0; background: currentColor; clip-path: polygon(18% 0, 50% 32%, 82% 0, 100% 18%, 68% 50%, 100% 82%, 82% 100%, 50% 68%, 18% 100%, 0 82%, 32% 50%, 0 18%); }
+.world[aria-selected="true"], .world[aria-selected="true"]:hover { background: var(--ink); color: var(--paper); }
+
+.controls { display: grid; gap: 0.75rem; width: 100%; }
+.dial { display: grid; grid-template-columns: 1fr auto; align-items: baseline; font-weight: 600; }
+.dial output { font-weight: 700; font-variant-numeric: tabular-nums; }
+.dial input { grid-column: 1 / -1; }
+input[type="range"] { appearance: none; width: 100%; height: 2.75rem; margin: 0; background: transparent; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 5px; background: var(--ink); }
+input[type="range"]::-moz-range-track { height: 5px; border-radius: 5px; background: var(--ink); }
+input[type="range"]::-webkit-slider-thumb { appearance: none; width: 1.75rem; height: 1.75rem; margin-top: -0.72rem; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink); }
+input[type="range"]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink); }
+
+.switch { display: inline-flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
+.switch input { appearance: none; flex: none; position: relative; width: 3.1rem; height: 1.75rem; margin: 0; border: 2.5px solid var(--ink); border-radius: 1rem; cursor: pointer; }
+.switch input::after { content: ""; position: absolute; top: 50%; left: 0.2rem; width: 1.05rem; height: 1.05rem; border-radius: 50%; border: 2.5px solid var(--ink); transform: translateY(-50%); transition: left 0.15s ease-out; }
+.switch input:checked { background: var(--ink); }
+.switch input:checked::after { left: 1.55rem; background: var(--paper); border-color: var(--paper); }
+
+.rulepick { display: grid; gap: 1rem; }
+.rulepick legend { padding: 0; margin-bottom: 0.4rem; font-weight: 700; }
+.pick { position: relative; display: flex; align-items: center; min-height: 2.75rem; gap: 0.7rem; cursor: pointer; }
+.pick input { appearance: none; flex: none; width: 1.4rem; height: 1.4rem; margin: 0; border: 2.5px solid var(--ink); border-radius: 50%; cursor: pointer; }
+.pick input:checked { background: var(--pen); box-shadow: inset 0 0 0 3px var(--paper); }
+.pick:has(input:checked) span { font-weight: 700; }
+
+/* ---------- End ---------- */
+.attempts { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.attempts li { width: 7.5rem; font-size: 1rem; line-height: 1.2; font-weight: 600; }
+.attempts canvas { display: block; width: 7.5rem; height: 5.625rem; margin-bottom: 0.35rem; border: 2.5px solid var(--ink); border-radius: 0.6rem; }
+.check { display: grid; gap: 0.6rem; }
+.answer { width: 100%; }
+.answer[data-right="true"] { background: var(--ink); color: var(--paper); }
+.answer[data-right="true"]::after { content: " Yes"; font-weight: 800; }
+.answer[data-right="false"] { border-style: dashed; }
+
+/* ---------- Short laptops ---------- */
+@media (min-width: 761px) and (max-height: 760px) {
+  body { font-size: 1rem; }
+  #panel { top: 4.25rem; bottom: 1rem; }
+  .step { gap: 0.8rem; }
+  .ask { font-size: 2.375rem; }
+  .law-name { font-size: 2.875rem; }
+}
+
+/* ---------- Phone: the scene on top, the panel set into the ground under it ---------- */
+@media (max-width: 760px), (max-width: 1000px) and (orientation: portrait) {
+  body { font-size: 1.0625rem; }
+  .top { padding: 0.8rem 1.1rem; }
+  .brand { font-size: 1.2rem; }
+  .steps { gap: 0.4rem; }
+  .steps li { width: 0.75rem; height: 0.75rem; padding: 0; overflow: hidden; text-indent: 2rem; white-space: nowrap; border: 2px solid var(--ink); border-radius: 50%; }
+  .steps li[aria-current="step"] { background: var(--ink); }
+  #panel { left: 0; right: 0; top: 46dvh; bottom: 0; width: auto; margin: 0; padding: 0.35rem 1.1rem calc(1rem + env(safe-area-inset-bottom)); }
+  .step { gap: 0.8rem; min-height: 100%; }
+  .ask { font-size: 2rem; }
+  .law-name { font-size: 2.625rem; }
+  .outcome .ask { font-size: 1.625rem; }
+  .actions .primary { flex: 1 1 auto; text-align: center; }
+  .actions { width: 100%; position: sticky; bottom: calc(-1rem - env(safe-area-inset-bottom)); z-index: 1; padding: 0.4rem 0 0.7rem; margin-block: -0.4rem -0.7rem; background: var(--sheet, var(--ground)); }
+  body[data-step="worlds"][data-world="moon"] { --sheet: var(--sky); }
+  .controls { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0 1.1rem; }
+  .world { padding-inline: 0.5rem 0.65rem; font-size: 0.9375rem; gap: 0.3rem; }
+  .worlds { flex-wrap: nowrap; }
+  .attempts { flex-wrap: nowrap; overflow-x: auto; width: 100%; }
+  .attempts li { flex: none; width: 6.5rem; }
+  .attempts canvas { width: 6.5rem; height: 4.875rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* ---------- Phone on its side ---------- */
+@media (min-width: 761px) and (max-height: 480px) {
+  .top { padding: 0.6rem 1.5rem; }
+  #panel { left: 1.5rem; top: 3rem; bottom: 0; }
+  .ask, .law-name { font-size: 1.75rem; }
+  .outcome .ask { font-size: 1.375rem; }
+  .step { gap: 0.6rem; }
+}

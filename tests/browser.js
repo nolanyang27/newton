@@ -1,0 +1,160 @@
+/* Drives the real page in Chromium. node tests/browser.js [outDir]
+   Needs Playwright (npm i -g playwright). Saves screenshots when outDir is given. */
+const path = require('path'), fs = require('fs'), assert = require('node:assert/strict');
+const { execSync } = require('child_process');
+let pw; try { pw = require('playwright'); } catch (_) { pw = require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); }
+const WL = require('../app/engine.js');
+const URL = 'file://' + path.resolve(__dirname, '../app/index.html'), OUT = process.argv[2] !== "-" && process.argv[2], ONLY = new RegExp(process.argv[3] || ".");
+if (OUT) fs.mkdirSync(OUT, { recursive: true });
+
+const SIZES = { laptop: [1366, 768], small: [1280, 640], phone: [390, 844], tiny: [360, 640], tablet: [768, 1024], sideways: [844, 390] };
+const drop = (id, v, x) => { const run = WL.tableDrop(WL.makeLaw(...id.split('-'), x), v); return { stroke: run, flashes: [0.1, 0.2, 0.3].map((t) => WL.at(run, t)) }; };
+
+async function open(browser, size, opts = {}) {
+  const [width, height] = SIZES[size], touch = width < 800 && size !== 'small';
+  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, deviceScaleFactor: touch ? 2 : 1, ...opts });
+  const page = await ctx.newPage(), log = { errors: [], requests: [] };
+  page.on('pageerror', (e) => log.errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && log.errors.push(m.text()));
+  page.on('request', (r) => log.requests.push(r.url()));
+  await page.addInitScript(() => { let v; Object.defineProperty(window, 'WLScene', { get: () => v, set(o) { const c = o.create; o.create = (k) => (window.__scene = c(k)); v = o; } }); });
+  await page.goto(URL); await page.waitForTimeout(150);
+  const snap = async (n) => { if (OUT) await page.screenshot({ path: path.join(OUT, `${size}-${n}.png`) }); };
+  const px = (p) => page.evaluate((q) => { const o = __scene.toWorld(0, 0), a = __scene.toWorld(100, 100); return { x: (q.x - o.x) / (a.x - o.x) * 100, y: (q.y - o.y) / (a.y - o.y) * 100 }; }, p);
+  const step = () => page.evaluate(() => document.body.dataset.step);
+  const heading = () => page.evaluate(() => { const s = document.querySelector(`#panel > [data-step="${document.body.dataset.step}"]`); return (s.querySelector('.ask, .law-name') || {}).textContent; });
+  const until = (s) => page.waitForFunction((n) => document.body.dataset.step === n, s, { timeout: 5000 });
+  const pen = async (stroke) => {
+    await page.waitForTimeout(200); // let the table be drawn before aiming at it
+    let a = await px(stroke[0]); await page.mouse.move(a.x, a.y); await page.mouse.down();
+    for (let i = 4; i < stroke.length; i += 4) { a = await px(stroke[i]); await page.mouse.move(a.x, a.y); }
+    a = await px({ x: stroke.at(-1).x, y: -0.02 }); await page.mouse.move(a.x, a.y); await page.mouse.up();
+  };
+  const tap = async (p) => { const a = await px(p); await page.mouse.click(a.x, a.y); };
+  const drawLaw = async (id, v, x) => { const d = drop(id, v, x); await pen(d.stroke); await until('flash'); for (const f of d.flashes) await tap(f); await page.click('#find'); };
+  const result = (w) => page.waitForFunction((n) => document.querySelector('#outcome').dataset.result && document.body.dataset.world === n, w, { timeout: 15000 });
+  return { page, log, snap, px, step, heading, until, pen, tap, drawLaw, result, close: () => ctx.close() };
+}
+
+const tests = {
+  async 'full path: sample, three broken worlds, redraw, win, last question'(b, size) {
+    const t = await open(b, size), { page } = t;
+    await page.waitForTimeout(900); await t.snap('1-draw');
+    await page.click('[data-sample="cliff"]'); await t.until('flash'); await page.waitForTimeout(500); await t.snap('2-flash');
+    await page.click('#find'); await t.until('law'); await page.waitForTimeout(450); await t.snap('3-flood'); await page.waitForTimeout(1300);
+    assert.equal(await t.heading(), 'The Cartoon Cliff'); await t.snap('3-law');
+    await page.click('#live');
+    for (const w of ['basketball', 'car', 'moon']) {
+      await t.result(w); await page.waitForTimeout(1500); await t.snap(`4-${w}`);
+      assert.equal(await page.getAttribute('#outcome', 'data-result'), 'broken');
+      await page.click('#next');
+    }
+    await t.until('change'); await page.waitForTimeout(1500); await t.snap('5-change');
+    assert.match(await t.heading(), /kept 0 of 3/);
+    await page.click('#changeDraw'); await t.until('draw'); await t.snap('6-redraw');
+    await t.drawLaw('keep-accel', 2); await t.until('law'); await page.waitForTimeout(1800);
+    assert.equal(await t.heading(), 'Our Universe'); await t.snap('7-ours');
+    await page.click('#live');
+    for (const w of ['basketball', 'car', 'moon']) {
+      await t.result(w); await page.waitForTimeout(300); await t.snap(`8-${w}`);
+      assert.equal(await page.getAttribute('#outcome', 'data-result'), 'kept', w);
+      await page.click('#next');
+    }
+    await t.until('win'); await page.waitForTimeout(900); await t.snap('9-win');
+    assert.equal(await page.locator('.attempts li').count(), 2);
+    await page.click('[data-answer="same"]'); await page.waitForTimeout(900); await t.snap('9-answer');
+    await page.click('#restart'); await t.until('draw');
+    assert.deepEqual(t.log.errors, []);
+    assert.ok(t.log.requests.every((u) => u.startsWith('file:') || u.startsWith('data:')), 'something left the device');
+    await t.close();
+  },
+  async 'switching rules reaches our law, then asks for the drawing'(b, size) {
+    const t = await open(b, size), { page } = t;
+    await t.drawLaw('quit-steady', 0); await t.until('law');
+    assert.equal(await t.heading(), 'The Elevator');
+    await page.click('#live'); for (let i = 0; i < 3; i++) await page.click('#next'); await t.until('change');
+    await page.check('input[value="keep"]'); await page.check('input[value="accel"]');
+    assert.equal(await t.heading(), 'This one keeps all three');
+    await page.click('#changeLive'); await t.until('worlds'); for (let i = 0; i < 3; i++) await page.click('#next');
+    await t.until('draw');
+    await t.drawLaw('keep-accel', 1.4); await t.until('law'); await page.click('#live'); for (let i = 0; i < 3; i++) await page.click('#next');
+    await t.until('win'); assert.deepEqual(t.log.errors, []); await t.close();
+  },
+  async 'a drawing between two laws asks which ball is yours'(b, size) {
+    const t = await open(b, size), { page } = t, a = drop('quit-accel', 0), c = drop('quit-steady', 0);
+    let seen = false;
+    for (let k = 0.3; k <= 0.75 && !seen; k += 0.05) {
+      await t.pen(a.stroke); await t.until('flash');
+      for (let i = 0; i < 3; i++) await t.tap({ x: 0, y: a.flashes[i].y * k + c.flashes[i].y * (1 - k) });
+      await page.click('#find'); await page.waitForTimeout(50);
+      if (await t.step() === 'pair') { seen = true; await page.waitForTimeout(700); await t.snap('p-pair'); await page.click('#pairA'); await t.until('law'); }
+      else await page.click(`#panel > [data-step="${await t.step()}"] [data-go="redraw"]`);
+    }
+    assert.ok(seen); assert.deepEqual(t.log.errors, []); await t.close();
+  },
+  async 'a line that follows no law gets "I can\'t tell"'(b, size) {
+    const t = await open(b, size), { page } = t;
+    await t.pen(Array.from({ length: 121 }, (_, i) => { const s = i / 120; return { x: 0.5 * s + 0.25 * Math.sin(12.566 * s), y: 0.784 * (1 - s) }; }));
+    await t.until('flash'); for (const k of [0.6, 0.4, 0.2]) await t.tap({ x: 0.3, y: 0.784 * k });
+    await page.click('#find'); await t.until('unknown'); await t.snap('u-unknown');
+    await page.click('#panel > [data-step="unknown"] [data-go="redraw"]'); await t.until('draw'); assert.deepEqual(t.log.errors, []); await t.close();
+  },
+  async 'a dot, a short line and a line that stops midair get told what to do'(b, size) {
+    const t = await open(b, size), { page } = t, hint = () => page.textContent('#drawHint');
+    await t.tap({ x: 0, y: 0.784 }); assert.match(await hint(), /short/);
+    await page.waitForTimeout(50);
+    const d = drop('keep-accel', 2).stroke;
+    const line = async (pts) => { let a = await t.px(pts[0]); await page.mouse.move(a.x, a.y); await page.mouse.down(); for (const p of pts) { a = await t.px(p); await page.mouse.move(a.x, a.y); } await page.mouse.up(); };
+    await line([{ x: 0.9, y: 0.5 }, { x: 0.9, y: 0.2 }]); assert.match(await hint(), /at the ball/);
+    await line(d.filter((p) => p.y > 0.4)); assert.match(await hint(), /Keep going/); assert.equal(await t.step(), 'draw');
+    await line(d.filter((p) => p.y <= 0.4)); assert.equal(await t.step(), 'flash');
+    assert.deepEqual(t.log.errors, []); await t.close();
+  },
+  async 'keyboard alone reaches a law'(b, size) {
+    const t = await open(b, size), { page } = t;
+    await page.focus('#stage');
+    for (let i = 0; i < 27; i++) await page.keyboard.press('ArrowDown');
+    await t.until('flash'); await page.focus('#stage');
+    await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
+    await page.focus('#find'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+    assert.ok(['law', 'pair'].includes(await t.step()), await t.step()); await t.close();
+  },
+  async 'dials rerun the world without errors'(b, size) {
+    const t = await open(b, size), { page } = t;
+    await page.click('[data-sample="slant"]'); await t.until('flash'); await page.click('#find'); await t.until('law'); await page.click('#live');
+    for (const w of ['basketball', 'car', 'moon']) {
+      await page.click(`.world[data-world="${w}"]`);
+      for (const input of await page.locator('#controls input').all()) for (const k of ['Home', 'End', 'ArrowLeft']) { await input.focus(); await page.keyboard.press(k); await page.waitForTimeout(60); }
+    }
+    await t.result('moon'); await t.snap('d-dial'); assert.deepEqual(t.log.errors, []); await t.close();
+  },
+  async 'reduced motion shows finished pictures at once'(b, size) {
+    const t = await open(b, size, { reducedMotion: 'reduce' }), { page } = t;
+    await page.click('[data-sample="down"]'); await t.until('flash'); await page.click('#find'); await t.until('law');
+    await page.click('#live'); await page.waitForTimeout(120);
+    assert.equal(await page.getAttribute('#outcome', 'data-result'), 'broken'); await t.snap('r-calm'); await t.close();
+  },
+  async 'fast double clicks do not break the path'(b, size) {
+    const t = await open(b, size), { page } = t;
+    await page.dblclick('[data-sample="cliff"]'); await t.until('flash'); await page.click('#find'); await t.until('law');
+    await page.dblclick('#live'); await page.waitForTimeout(100); for (let i = 0; i < 2; i++) await page.dblclick('#next').catch(() => {});
+    await page.waitForTimeout(200); assert.deepEqual(t.log.errors, []); await t.close();
+  },
+  async 'nothing overflows sideways and buttons are big enough'(b, size) {
+    const t = await open(b, size), { page } = t;
+    const check = async (n) => { const bad = await page.evaluate(() => { const out = []; if (document.documentElement.scrollWidth > innerWidth) out.push('page scrolls sideways'); const p = document.getElementById('panel'); if (p.scrollWidth > p.clientWidth + 1) out.push('panel scrolls sideways'); for (const b of document.querySelectorAll('#panel button, #panel label')) { const r = b.getBoundingClientRect(); if (r.width && r.height < 43.5) out.push(`${b.textContent.trim()} is ${r.height.toFixed(0)}px tall`); } const main = [...document.querySelectorAll('.primary')].find((b) => b.offsetParent); if (main) { const r = main.getBoundingClientRect(); if (r.bottom > innerHeight + 1 || r.top < 0) out.push(`main button off screen: ${main.textContent}`); } return out; }); assert.deepEqual(bad, [], `${n}: ${bad}`); };
+    await check('draw'); await page.click('[data-sample="cliff"]'); await t.until('flash'); await check('flash');
+    await page.click('#find'); await t.until('law'); await check('law'); await page.click('#live'); await t.result('basketball'); await check('basketball');
+    await page.click('#next'); await t.result('car'); await check('car'); await page.click('#next'); await t.result('moon'); await check('moon'); await page.click('#next'); await t.until('change'); await check('change'); await t.close();
+  },
+};
+
+(async () => {
+  const browser = await pw.chromium.launch(), all = Object.keys(SIZES), jobs = [];
+  for (const [name, fn] of Object.entries(tests)) for (const size of /full path|overflows/.test(name) ? all : ['laptop', 'phone']) if (ONLY.test(`${size}: ${name}`)) jobs.push({ name, size, fn });
+  let failed = 0;
+  const work = async () => { for (let j; (j = jobs.shift());) { try { await j.fn(browser, j.size); console.log(`ok   ${j.size}: ${j.name}`); } catch (e) { failed++; console.log(`FAIL ${j.size}: ${j.name}\n     ${String(e.stack).split('\n').slice(0, 9).join('\n     ')}`); } } };
+  await Promise.all([1, 2, 3, 4].map(work));
+  await browser.close();
+  console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);
+})();

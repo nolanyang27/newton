@@ -29,15 +29,15 @@
      weight's part: speeds up, or sets one speed, possibly after a wait. */
 
   const SIDEWAYS = {
-    keep: { label: 'Keeps going', text: 'Once moving, it keeps the same sideways speed.' },
-    fade: { label: 'Runs out', text: 'Motion gets used up, like fuel.' },
-    quit: { label: 'Stops at once', text: 'With nothing carrying it, sideways motion is gone.' },
-    grow: { label: 'Keeps building', text: 'Something still pushes it along, faster and faster.' },
+    keep: { label: 'Keeps going', text: 'Keeps going at the same speed.' },
+    fade: { label: 'Runs out', text: 'Gets used up, like fuel.' },
+    quit: { label: 'Stops at once', text: 'Ends the moment nothing carries it.' },
+    grow: { label: 'Keeps building', text: 'Keeps building, as if something still pushes.' },
   };
   const FALLING = {
-    accel: { label: 'Falls faster and faster', text: 'Weight adds speed every moment.' },
-    steady: { label: 'Falls at one speed', text: 'Weight picks a speed and sticks to it.' },
-    wait: { label: 'Waits, then falls', text: 'Weight does nothing for a moment, then takes over.' },
+    accel: { label: 'Falls faster and faster', text: 'Adds speed every moment.' },
+    steady: { label: 'Falls at one speed', text: 'Picks one falling speed and sticks to it.' },
+    wait: { label: 'Waits, then falls', text: 'Does nothing for a moment, then takes over.' },
   };
   const NAMES = {
     'keep-accel': 'Our Universe', 'keep-steady': 'The Ramp', 'keep-wait': 'The Late Fall',
