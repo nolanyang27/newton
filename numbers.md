@@ -81,6 +81,8 @@ It does not win everywhere: on a fall in two stages it is no better than a smoot
 
 **Something we noticed afterwards.** 3,000 of the 6,000 pen strokes in this test had also been used on practice drawings while we set the reader's cut-offs (never in training). So we scored the same test again with only the 3,000 unused strokes. The reader's error was 24% lower than the best rival's, its band held 79.0% (unfamiliar) and 85.6% (named), and it called 111 of 2,780 ours by mistake, against 549. Same verdict. Quote 111 against 549. Repeat it: `node tests/curves.js final unfamiliar 3000 unused`.
 
+**One change since the freeze.** A fall within 0.05 of one steady speed is now run and described as one steady speed. The networks and cut-offs are the same. We reran these tests and every score came out identical.
+
 ### Naming laws, on new drawings
 `node tests/names.js final pen` (also normal, shaky, ours, nothing). v2 is version 2, v3 is version 3.
 
@@ -152,8 +154,8 @@ Answers read as meant, 1,000 simulated for each of 7 kinds of answer: 99.2% to 1
 ## The app
 | Number | Value |
 |---|---|
-| Automated checks on the engine, networks, questions and class codes | 80, all pass |
-| Automated walks through the page in a real browser (Chromium) | 56, all pass: 24 scenarios, each on a laptop and a phone size, two of them on six sizes |
+| Automated checks on the engine, networks, questions and class codes | 82, all pass |
+| Automated walks through the page in a real browser (Chromium) | 58, all pass: 25 scenarios, each on a laptop and a phone size, two of them on six sizes |
 | Time to read one drawing, both networks | about 6 ms on our test computer (not a phone) |
 | Size of the whole app page | 1.6 MB, about 710 KB compressed. The second network and the 3D (about 470 KB compressed) load after the page is ready to draw on |
 | Network requests after load | 0 |

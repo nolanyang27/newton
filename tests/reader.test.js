@@ -21,6 +21,13 @@ test('bands are in order and shares stay between 0 and 1', () => {
   for (const b of [...r.side, ...r.fall]) { assert.ok(b[0] <= b[1] && b[1] <= b[2]); assert.ok(b[0] >= 0 && b[2] <= 1); }
   assert.ok(Math.abs(r.kinds.reduce((a, b) => a + b, 0) - 1) < 1e-6);
 });
+test('a cleanly drawn Ramp falls at one steady speed, not nearly one', () => {
+  for (let v = 1.2; v < 2.9; v += 0.1) { const q = settle(draw(WL.makeLaw('keep', 'steady'), v)); assert.equal(q.law.id, 'keep-steady'); assert.equal(q.law.order, 1, `order ${q.law.order} at ${v} m/s`); assert.equal(q.exact, true, `not named outright at ${v} m/s`); }
+});
+test('a fall that truly slows down keeps its own order', () => {
+  const s = 0.4, run = Array.from({ length: 81 }, (_, i) => { const u = i / 80; return { t: s * u, x: 0.8 * u, y: 0.784 * (1 - u ** 1.35) }; }), q = settle({ stroke: WL.cleanStroke(run), flashes: [0.1, 0.2, 0.3].map((t) => WL.at(run, t)) });
+  assert.notEqual((q.law || q.pair.find((p) => p.law.falling === 'steady').law).order, 1);
+});
 test('the same drawing always gives the same answer', () => { const a = settle(ours), b = settle(ours); assert.deepEqual(a.law, b.law); assert.deepEqual(a.pool, b.pool); });
 test('a second line narrows down what speed does', () => {
   const law = WL.makeLaw('fade', 'accel', { tau: 0.12, lasts: -1 }); law.speed = 2; const d = draw(law, 2), stroke = WL.cleanStroke(WL.tableDrop(law, 2, 80, Reader.SETUPS[1]));

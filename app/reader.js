@@ -173,12 +173,19 @@
   /** Average gap in meters between two lines. */
   const gap = (a, b) => { const p = WL.resample(a, 40), q = WL.resample(b, 40); return p.reduce((s, v, i) => s + Math.hypot(v.x - q[i].x, v.y - q[i].y), 0) / 40; };
 
+  /** A hair from one steady falling speed is one steady speed: nobody can draw that difference. */
+  const tidy = (law) => law.falling === 'steady' && (law.kind & 3) === 3 && Math.abs(law.order - 1) <= 0.05 ? { ...law, order: 1, kind: law.kind - 2 } : law;
+
   /** Put the two readers together. The first names one of 12 laws. This one says how sure that is, what lies
       between the names, and which law to run. keep: the name was settled earlier, only the details may move. */
   function settle(first, look, { keep = null } = {}) {
     const d = decide(look, { seed: 7 }), pool = sample(look, 60, { seed: 11 }), out = { ...first, look, exact: true, pool };
     const nearest = (id) => { const own = d.top.find((t) => t.id === id); return own && own.law; };
-    const use = (id, exact) => { const law = nearest(id) || first.law; return { ...out, status: 'law', law, v: law.speed ?? first.v, exact, pool: pool.filter((l) => (nameOf(l) === 'keep-accel') === (id === 'keep-accel')) }; };
+    const use = (id, exact) => {
+      let law = nearest(id) || first.law;
+      const neat = tidy(law); if (neat !== law) { law = neat; exact = exact || (d.id === id && look.kinds[BENT] < 0.5); }
+      return { ...out, status: 'law', law, v: law.speed ?? first.v, exact, pool: pool.filter((l) => (nameOf(l) === 'keep-accel') === (id === 'keep-accel')) };
+    };
     if (keep) return use(keep, true);
     if (first.reason === 'up' || first.reason === 'back') return out;
     if (first.status === 'unknown') return d.status === 'law' && !d.ours && look.kinds[NOTHING] < 0.2 ? use(d.id, false) : out;
@@ -186,7 +193,7 @@
       if (d.ourChance >= ENOUGH) return use('keep-accel', true);
       const other = d.top.find((t) => t.id !== 'keep-accel'), mine = first.top[0];
       if (!other) return out;
-      if (d.ourChance >= SLIM) return { ...out, status: 'pair', law: null, pair: [mine, { id: other.id, law: other.law, v: other.law.speed, p: other.p }] };
+      if (d.ourChance >= SLIM) return { ...out, status: 'pair', law: null, pair: [mine, { id: other.id, law: tidy(other.law), v: other.law.speed, p: other.p }] };
       return use(other.id, false);
     }
     if (first.status === 'law') return use(first.law.id, d.id === first.law.id ? d.exact : false);

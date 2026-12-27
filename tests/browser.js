@@ -256,6 +256,14 @@ const tests = {
     await page.click('#live'); if (await t.step() === 'worlds') { await t.result('basketball'); assert.match(await page.textContent('#key'), /Thin lines also fit/); await t.snap('n-ball'); }
     assert.deepEqual(t.log.errors, []); await t.close();
   },
+  async 'each sample button is described as what it draws'(b, size) {
+    for (const [name, law, side, fall] of [['slant', 'The Ramp', 'Keeps going at the same speed.', 'Picks one falling speed and sticks to it.'], ['down', 'The Dead Drop', 'Ends the moment nothing carries it.', 'Adds speed every moment.'], ['cliff', 'The Cartoon Cliff', 'Gets used up, like fuel.', 'Does nothing for a moment, then takes over.']]) {
+      const t = await open(b, size), { page } = t; await page.click(`[data-sample="${name}"]`); await t.until('flash'); await page.click('#find'); await t.until('law');
+      assert.deepEqual([await t.heading(), await page.textContent('#ruleSide'), await page.textContent('#ruleFall')], [law, side, fall]);
+      if (name === 'slant') { assert.equal(await page.textContent('#lawNote'), 'You drew'); await page.click('#live'); await t.result('basketball'); assert.doesNotMatch(await page.textContent('#outcome'), /gives up/); }
+      assert.deepEqual(t.log.errors, []); await t.close();
+    }
+  },
   async 'a ball they chose is never called one they drew'(b, size) {
     const t = await open(b, size), { page } = t; // half the sideways speed is gone at the floor, and they say it kept going
     const run = Array.from({ length: 81 }, (_, i) => { const s = i / 80; return { t: 0.4 * s, x: 0.9 * (s - 0.25 * s * s) / 0.75, y: 0.784 * (1 - s * s) }; });
