@@ -27,6 +27,11 @@
 [data-universe="grow-accel"]  { --sky: #f3e6a2; --ground: #c2ab50; }
 [data-universe="grow-steady"] { --sky: #d3ea8e; --ground: #97b348; }
 [data-universe="grow-wait"]   { --sky: #e8c3f5; --ground: #bc86d1; }
+/* A right table drop with a hidden wrong rule: close to our colors, but not our sky. */
+[data-universe="keep-accel-carry"] { --sky: #9fe3e6; --ground: #4fa9ad; }
+[data-universe="keep-accel-heavy"] { --sky: #b9c8ee; --ground: #8199d2; }
+[data-universe="keep-accel-curl"]  { --sky: #f7c9ee; --ground: #d58cc6; }
+[data-universe="keep-accel-out"]   { --sky: #f6d8a8; --ground: #d09a62; }
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }

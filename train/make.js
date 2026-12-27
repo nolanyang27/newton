@@ -4,7 +4,7 @@ const fs = require('fs');
 const WL = require('../app/engine.js'), Net = require('../app/net.js');
 const D = require('./drawings.js');
 const [out, count, seed] = [process.argv[2], +process.argv[3], +process.argv[4]];
-const data = process.env.DATA || '/root/data';
+const data = process.env.DATA || __dirname + '/data';
 const r = D.rng(seed), pen = D.loadPen(`${data}/line-train.f32`, 0, 77000), doodles = D.loadDoodles(`${data}/doodle-train.f32`);
 const W = Net.SIZE + 5, buf = new Float32Array(count * W);
 for (let i = 0; i < count; i++) {

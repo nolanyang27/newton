@@ -5,7 +5,7 @@
 import sys, time, glob, os
 import numpy as np, jax, jax.numpy as jnp
 minutes, width, out = float(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
-DATA = os.environ.get('DATA', '/root/data')
+DATA = os.environ.get('DATA', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data'))
 IN, ANS = 78, 5
 rows = np.concatenate([np.fromfile(f, np.float32).reshape(-1, IN + ANS) for f in sorted(glob.glob(f'{DATA}/t/a*.f32'))])
 val = rows[-60000:]; rows = rows[:-60000]

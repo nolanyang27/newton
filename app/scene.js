@@ -12,6 +12,18 @@
   var HOOP = { releaseY: 2.1, x: 4.19, y: 3.05, rim: 0.23, clean: 0.11, board: 4.57, ballR: 0.12 };
   var ROAD = { from: -8, to: 75, stops: [14, 55] };
 
+  /* What the other scenes show, in meters. floor: stands on the ground at y = 0. */
+  var BOX = {
+    string: { x0: -1.45, x1: 3.4, y0: -1.45, y1: 2.8 },
+    weights: { x0: -2.1, x1: 2.1, y0: 0, y1: 5.5, floor: true },
+    runner: { x0: -1.9, x1: 2.5, y0: 0, y1: 2.05, floor: true },
+    jump: { x0: -325, x1: 45, y0: 0, y1: 0, floor: true },
+    feather: { x0: -1.25, x1: 1.25, y0: 0, y1: 2.05, floor: true },
+    hammer: { x0: -9, x1: 92, y0: -33, y1: 33 }
+  };
+  var AIR = { table: 1, basketball: 1, car: 1, runner: 1, jump: 1 }; // worlds with a side view and a sky for clouds
+  var SECTOR = 34.92 * Math.PI / 360, THROW = { circle: 1.0675, r: 1.8 };
+
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function easeOut(t) { return 1 - Math.pow(1 - clamp(t, 0, 1), 3); }
   function has(a) { return !!(a && a.length); }
@@ -141,6 +153,14 @@
       } else if (s.world === 'moon') {
         v.k = Math.min(aw, ah) / 2.62;
         v.ox = L + aw / 2; v.oy = Tp + ah / 2;
+      } else if (BOX[s.world]) {
+        var b = BOX[s.world], pad = small ? 14 : 26, flat = !b.floor;
+        v.floor = flat ? B : v.floor;
+        var room = v.floor - Tp - (flat ? pad * 2 : pad);
+        v.k = Math.min((aw - pad * 2) / (b.x1 - b.x0), room / (b.y1 - b.y0));
+        v.ox = L + aw / 2 - (b.x0 + b.x1) / 2 * v.k;
+        if (s.world === 'jump') v.k = (aw - pad * 2) / (b.x1 - b.x0);
+        v.oy = flat ? Tp + (B - Tp) / 2 + (b.y0 + b.y1) / 2 * v.k : v.floor;
       } else {
         v.k = Math.min((aw - 20) / 2.2, (v.floor - Tp - 34) / 0.95);
         v.r = Math.max(TABLE.ballR * v.k, 9);
@@ -158,7 +178,7 @@
     /* ---------- backdrop ---------- */
     function sky(p, s, v) {
       ctx.fillStyle = p.sky; ctx.fillRect(0, 0, W, H);
-      if (!p.real || s.world === 'moon') return;
+      if (!p.real || !AIR[s.world]) return;
       var drift = s.calm ? 0 : Math.sin((s.clock || 0) / 9) * 14; // only the real universe has clouds
       var u = v.small ? 0.55 : clamp(v.ah / 700, 0.5, 1);
       if (s.world === 'basketball') T.cloud(p, v.L + v.aw * 0.17 + drift, v.T + v.ah * 0.12, u * 0.9);
@@ -175,8 +195,31 @@
       T.stroke(p.ink, pen); ctx.stroke();
     }
 
+    /* ---------- every universe still possible: one ball each, sideways rule across, falling rule up ---------- */
+    var fates = null, fateClock = 0;
+    function universes(p, s, v) {
+      var U = s.universes, odds = s.odds, now = s.clock || 0, dt = clamp(now - fateClock, 0, 0.1), n, i;
+      fateClock = now;
+      if (!has(U) || !odds) { fates = null; return; }
+      n = U.length;
+      if (!fates || fates.length !== n) { fates = []; for (i = 0; i < n; i++) fates.push({ size: 0, fall: 0, wait: (U[i].side + U[i].fall) * 0.25 }); }
+      var x0 = v.L + 26, x1 = W - 26, y0 = v.floor - 40, y1 = v.T + 16, r = Math.min(9, Math.sqrt((x1 - x0) * (y0 - y1) / n) * 0.27);
+      for (i = 0; i < n; i++) {
+        var f = fates[i], out = odds[i] < 0.03, want = out ? 0 : 0.45 + 0.55 * Math.sqrt(odds[i]);
+        if (s.calm) { f.size = want; f.fall = 0; }
+        else if ((f.wait -= dt) > 0) continue;
+        else if (out && f.size > 0.01) { f.fall += dt; f.size = Math.max(0, f.size - dt * 1.3); }
+        else { f.fall = 0; f.size += (want - f.size) * Math.min(1, dt * 7); }
+        if (f.size < 0.02) continue;
+        var y = y0 + (y1 - y0) * U[i].fall + 900 * f.fall * f.fall;
+        if (y > v.floor - r) continue;
+        T.circle(x0 + (x1 - x0) * U[i].side, y, r * f.size); ctx.fillStyle = palette(U[i].lawId).ground; ctx.fill();
+      }
+    }
+
     /* ---------- table ---------- */
     function table(p, s, v) {
+      universes(p, s, v);
       ground(p, v, v.floor);
       var r = v.r, k = v.k, edge = v.pos({ x: 0, y: TABLE.edgeY }), top = edge.y + r, slab = Math.max(9, k * 0.035);
       var x0 = v.ox + TABLE.left * k, running = has(s.run), ph = s.phase;
@@ -361,7 +404,154 @@
       T.text('Sizes not to scale', v.R - 14, v.B - (v.small ? 12 : 26), small, p.ink, 'right', 500);
     }
 
-    var WORLDS = { table: table, basketball: basketball, car: car, moon: moon };
+    /* ---------- question scenes ---------- */
+    /* The park-sign figure. at: feet, u: pixels per meter, a: list of limbs in meters. */
+    function figure(at, u, limbs, head, color) {
+      limbs.forEach(function (l) {
+        T.stroke(color, l[0] * u); ctx.beginPath();
+        for (var i = 1; i < l.length; i++) ctx[i > 1 ? 'lineTo' : 'moveTo'](at.x + l[i][0] * u, at.y - l[i][1] * u);
+        ctx.stroke();
+      });
+      T.circle(at.x + head[0] * u, at.y - head[1] * u, 0.13 * u); ctx.fillStyle = color; ctx.fill();
+    }
+
+    function runner(p, s, v) {
+      ground(p, v, v.floor);
+      var k = v.k, x = s.rider ? s.rider.x : 0, f = v.pos({ x: x - 0.42, y: 0.16 }), held = x <= 0.001, r = Math.max(0.05 * k, 9);
+      if (f.x > v.L - k && f.x < W + k) {
+        for (var i = 1; i <= 3; i++) { ctx.globalAlpha = 0.5 - i * 0.12; T.stroke(p.ink, pen * 0.7); T.line(f.x - (0.42 + i * 0.12) * k, f.y - (0.1 + i * 0.27) * k, f.x - (0.62 + i * 0.12) * k, f.y - (0.1 + i * 0.27) * k); }
+        ctx.globalAlpha = 1;
+        T.stroke(p.ink, 0.055 * k); T.line(f.x - 0.36 * k, f.y + 0.03 * k, f.x + 0.36 * k, f.y + 0.03 * k);
+        [-0.24, 0.24].forEach(function (d) { T.circle(f.x + d * k, v.floor - 0.055 * k, 0.05 * k); ctx.fillStyle = p.ink; ctx.fill(); });
+        figure(f, k, [[0.13, [-0.02, 0.8], [0.15, 0.44], [0.17, 0.07]], [0.13, [-0.02, 0.8], [-0.2, 0.46], [-0.2, 0.07]], [0.2, [0, 0.86], [0.06, 1.2]], [0.095, [0.08, 1.26], [0.24, 1.09], held ? [0.38, 1.06] : [0.36, 1.13]], [0.095, [0.04, 1.26], [-0.16, 1.05], [-0.3, 1.12]]], [0.1, 1.53], p.ink);
+      }
+      if (has(s.ghost)) { ctx.globalAlpha = 0.45; T.stroke(p.pen, pen * 0.9, true); T.path(s.ghost.map(v.pos)); ctx.globalAlpha = 1; }
+      if (has(s.drawing)) { T.stroke(p.pen, pen * (has(s.run) ? 0.8 : 1.8), has(s.run)); T.path(s.drawing.map(v.pos)); }
+      T.strobe(p, s.real, s.t == null ? 1e9 : s.t, TICK, v.pos, r, true);
+      if (has(s.run)) T.strobe(p, s.run, s.t == null ? 1e9 : s.t, TICK, v.pos, r, false);
+      else {
+        var b = v.pos(s.ball || { x: 0, y: 1.225 }); T.solid(p, b.x, b.y, r, true);
+        if (s.ball && Math.abs(s.ball.x) < 0.001 && !has(s.drawing) && !s.inking) start(p, s, b, r);
+      }
+    }
+    function start(p, s, c, r) { T.stroke(p.ink, pen * 0.6, true); T.circle(c.x, c.y, r + 11 + (s.calm ? 0 : 3 * Math.sin((s.clock || 0) * 3))); ctx.stroke(); }
+
+    /* One hop at the equator. Sideways is to scale; the jumper and the height are not. */
+    function jump(p, s, v) {
+      ground(p, v, v.floor);
+      var tall = Math.min(v.floor - v.T, v.aw * 0.55) * 0.3, up = tall * 0.9 / 0.45, size = v.small ? 13 : 17;
+      function at2(q) { return { x: v.ox + q.x * v.k, y: v.floor - pen * 0.5 - q.y * up }; }
+      for (var m = 0; m >= -300; m -= 100) {
+        var x = v.ox + m * v.k;
+        T.stroke(p.ink, pen * 0.7); T.line(x, v.floor, x, v.floor + 11);
+        T.text(m ? -m + ' m' : 'Start', x, v.floor + 11 + size * 0.8, size, p.ink, 'center', m ? 500 : 700);
+      }
+      var t = s.t == null ? 1e9 : s.t, i, q;
+      if (has(s.run)) for (i = 0; i < s.run.length && s.run[i].t < t; i += Math.max(1, Math.round(s.run.length / 7))) { q = at2(s.run[i]); ctx.globalAlpha = 0.28; hop(q, tall, p.pen); ctx.globalAlpha = 1; }
+      if (has(s.real)) { q = at2(at(s.real, t)); ctx.globalAlpha = 0.3; hop(q, tall, p.ink); ctx.globalAlpha = 1; }
+      hop(at2(s.ball || { x: 0, y: 0 }), tall, p.pen);
+      T.text('West', v.L + (v.small ? 14 : 30), v.floor - tall * 1.9, size, p.ink, 'left', 700);
+    }
+    function hop(f, tall, color) {
+      figure(f, tall / 1.75, [[0.14, [-0.04, 0.84], [-0.16, 0.46], [-0.1, 0.07]], [0.14, [0.04, 0.84], [0.16, 0.46], [0.1, 0.07]], [0.24, [0, 0.9], [0, 1.24]], [0.1, [-0.1, 1.3], [-0.32, 1.5], [-0.36, 1.78]], [0.1, [0.1, 1.3], [0.32, 1.5], [0.36, 1.78]]], [0, 1.58], color);
+    }
+
+    function ballOf(p, v, q, m) { var c = v.pos(q); T.solid(p, c.x, c.y, Math.max(m * v.k, 11), true); }
+    function marks(p, s, v) { // flashes the visitor has placed
+      var br = v.small ? 13 : 15;
+      if (s.hover) { var h = v.pos(s.hover); ctx.globalAlpha = 0.45; T.solid(p, h.x, h.y, br, false); ctx.globalAlpha = 1; }
+      (s.beads || []).forEach(function (q, n) {
+        var a = v.pos(q);
+        if (n === s.active) { T.stroke(p.ink, pen * 0.6, true); T.circle(a.x, a.y, br + 8); ctx.stroke(); }
+        T.solid(p, a.x, a.y, br, true);
+        if (s.world !== 'weights') T.text(String(n + 1), a.x, a.y + 1, br * 1.2, p.paper, 'center', 700);
+      });
+    }
+
+    function string(p, s, v) { // from above
+      var c = v.pos({ x: 0, y: 0 }), e = v.pos({ x: 1, y: 0 }), size = v.small ? 14 : 18;
+      T.stroke(p.ink, pen * 0.5, true); T.circle(c.x, c.y, v.k); ctx.stroke();
+      if (has(s.ghost)) { ctx.globalAlpha = 0.45; T.stroke(p.pen, pen * 0.9, true); T.path(s.ghost.map(v.pos)); ctx.globalAlpha = 1; }
+      if (has(s.drawing)) { T.stroke(p.pen, pen * (has(s.run) ? 0.8 : 1.8), has(s.run)); T.path(s.drawing.map(v.pos)); }
+      var ball = s.ball || { x: 1, y: 0 }, b = v.pos(ball);
+      T.stroke(p.ink, pen * 0.6);
+      if (!s.snapped) T.line(c.x, c.y, b.x, b.y);
+      else { // two loose ends
+        T.line(c.x, c.y, c.x + v.k * 0.42, c.y + 5);
+        T.line(e.x - v.k * 0.3, e.y + 4, e.x - v.k * 0.12, e.y);
+        T.text('Snap', e.x + 20, e.y + 24, size, p.ink, 'left', 700);
+      }
+      T.circle(c.x, c.y, Math.max(6, v.k * 0.05)); ctx.fillStyle = p.ink; ctx.fill();
+      T.strobe(p, s.real, s.t == null ? 1e9 : s.t, TICK, v.pos, Math.max(0.06 * v.k, 9), true);
+      if (has(s.run)) T.strobe(p, s.run, s.t == null ? 1e9 : s.t, TICK, v.pos, Math.max(0.06 * v.k, 9), false);
+      else {
+        T.solid(p, b.x, b.y, Math.max(0.06 * v.k, 11), true);
+        if (s.snapped && !has(s.drawing) && !s.inking) start(p, s, b, Math.max(0.06 * v.k, 11));
+      }
+    }
+
+    function weights(p, s, v) {
+      ground(p, v, v.floor);
+      var y = 4.9, big = s.heavy || { x: -0.7, y: y }, size = v.small ? 14 : 18;
+      [[-0.7, 0.2], [0.7, 0.08]].forEach(function (q) { // the shelf each ball was let go from, and its lane down
+        var a = v.pos({ x: q[0], y: y - q[1] }), f = v.pos({ x: q[0], y: 0 });
+        T.stroke(p.ink, pen * 0.5, true); T.line(a.x, a.y, f.x, f.y);
+        T.stroke(p.ink, pen * 1.6); T.line(a.x - 0.42 * v.k, a.y + pen, a.x - 0.26 * v.k, a.y + pen); T.line(a.x + 0.26 * v.k, a.y + pen, a.x + 0.42 * v.k, a.y + pen);
+      });
+      var a = v.pos({ x: big.x, y: Math.max(big.y, 0.2) }); T.circle(a.x, a.y, Math.max(0.2 * v.k, 14)); ctx.fillStyle = p.ink; ctx.fill();
+      if (s.light) ballOf(p, v, { x: s.light.x, y: Math.max(s.light.y, 0.08) }, 0.08);
+      else if (!has(s.beads) && !s.hover) { var g = v.pos({ x: 0.7, y: y }); T.hollow(p, g.x, g.y, Math.max(0.08 * v.k, 9), true); }
+      marks(p, s, v);
+      T.text('Heavy', a.x, v.pos({ x: 0, y: 5.3 }).y, size, p.ink, 'center', 600);
+      T.text('Light', v.pos({ x: 0.7, y: 0 }).x, v.pos({ x: 0, y: 5.3 }).y, size, p.ink, 'center', 600);
+    }
+
+    /* ---------- the hammer and the feather, on the Moon ---------- */
+    function feather(p, s, v) {
+      ground(p, v, v.floor);
+      ctx.fillStyle = p.ink; ctx.globalAlpha = 0.16;
+      [[0.14, 0.5, 34], [0.42, 0.7, 22], [0.66, 0.42, 40], [0.9, 0.66, 26]].forEach(function (q) { ctx.beginPath(); ctx.ellipse(v.L + q[0] * v.aw, v.floor + (v.B - v.floor) * q[1], q[2], q[2] * 0.3, 0, 0, TAU); ctx.fill(); });
+      ctx.globalAlpha = 1;
+      // an astronaut stands behind, hands apart
+      var c = v.pos({ x: 0, y: 0 }), k = v.k; ctx.fillStyle = p.paper; T.stroke(p.ink, pen * 0.8);
+      [[-0.17, 0, 0.14, 0.62], [0.03, 0, 0.14, 0.62], [-0.24, 0.56, 0.48, 0.72]].forEach(function (q) { ctx.beginPath(); ctx.roundRect(c.x + q[0] * k, c.y - (q[1] + q[3]) * k, q[2] * k, q[3] * k, 0.07 * k); ctx.fill(); ctx.stroke(); });
+      T.circle(c.x, c.y - 1.5 * k, 0.21 * k); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(c.x - 0.14 * k, c.y - 1.6 * k, 0.28 * k, 0.18 * k, 0.08 * k); ctx.fillStyle = p.ink; ctx.fill();
+      [[-1], [1]].forEach(function (q) { T.stroke(p.ink, 0.13 * k); T.line(c.x + q[0] * 0.2 * k, c.y - 1.16 * k, c.x + q[0] * 0.33 * k, c.y - 1.68 * k); T.stroke(p.paper, 0.13 * k - pen * 1.4); T.line(c.x + q[0] * 0.2 * k, c.y - 1.16 * k, c.x + q[0] * 0.33 * k, c.y - 1.68 * k); });
+      if (s.realHeavy) { hammerTool(p, v.pos(s.realHeavy), k, true); plume(p, v.pos(s.realLight), k, true); }
+      hammerTool(p, v.pos(s.heavy || { x: -0.35, y: 1.6 }), k, false);
+      plume(p, v.pos(s.light || { x: 0.35, y: 1.6 }), k, false);
+    }
+    function hammerTool(p, c, k, real) {
+      T.stroke(p.ink, real ? pen * 0.6 : 0.035 * k, real); T.line(c.x - 0.02 * k, c.y - 0.03 * k, c.x + 0.24 * k, c.y - 0.03 * k);
+      ctx.beginPath(); ctx.roundRect(c.x - 0.07 * k, c.y - 0.11 * k, 0.08 * k, 0.16 * k, 3);
+      if (!real) { ctx.fillStyle = p.pen; ctx.fill(); } T.stroke(p.ink, pen * 0.6, real); ctx.stroke();
+    }
+    function plume(p, c, k, real) {
+      ctx.beginPath(); ctx.moveTo(c.x - 0.15 * k, c.y - 0.01 * k);
+      ctx.quadraticCurveTo(c.x - 0.02 * k, c.y - 0.11 * k, c.x + 0.15 * k, c.y - 0.05 * k);
+      ctx.quadraticCurveTo(c.x + 0.02 * k, c.y + 0.04 * k, c.x - 0.15 * k, c.y - 0.01 * k); ctx.closePath();
+      if (!real) { ctx.fillStyle = p.pen; ctx.fill(); }
+      T.stroke(p.ink, pen * 0.6, real); ctx.stroke();
+      T.stroke(p.ink, pen * 0.5, real); T.line(c.x - 0.2 * k, c.y, c.x + 0.09 * k, c.y - 0.045 * k);
+    }
+
+    /* ---------- hammer throw, from above ---------- */
+    function hammer(p, s, v) {
+      var o = v.pos({ x: 0, y: 0 }), size = v.small ? 12 : 16, far = 90 * v.k;
+      ctx.fillStyle = p.ground; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.arc(o.x, o.y, far, -SECTOR, SECTOR); ctx.closePath(); ctx.fill();
+      T.stroke(p.ink, pen * 0.8); ctx.stroke();
+      for (var m = 20; m <= 80; m += 20) {
+        T.stroke(p.paper, pen * 0.6); ctx.beginPath(); ctx.arc(o.x, o.y, m * v.k, -SECTOR, SECTOR); ctx.stroke();
+        T.text(m + ' m', o.x + m * v.k * Math.cos(SECTOR) + 4, o.y + m * v.k * Math.sin(SECTOR) + size, size, p.ink, 'left', 600);
+      }
+      var cr = Math.max(THROW.circle * v.k, 8); ctx.fillStyle = p.paper; T.circle(o.x, o.y, cr); ctx.fill(); T.stroke(p.ink, pen * 0.7); ctx.stroke();
+      T.stroke(p.ink, pen * 0.7); ctx.beginPath(); ctx.arc(o.x, o.y, cr * 2.6, 0.7, TAU - 0.7); ctx.stroke(); // the cage
+      T.strobe(p, s.real, s.t == null ? 1e9 : s.t, 0.4, v.pos, 7, true);
+      T.strobe(p, s.run, s.t == null ? 1e9 : s.t, 0.4, v.pos, 7, false);
+    }
+
+    var WORLDS = { table: table, basketball: basketball, car: car, moon: moon, string: string, weights: weights, runner: runner, jump: jump, feather: feather, hammer: hammer };
 
     function paint(p, s, v) {
       sky(p, s, v);
