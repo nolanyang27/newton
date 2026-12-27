@@ -126,12 +126,14 @@ export class Feather {
     };
     for (const g of tool) g.rotateZ(Math.PI / 2);
     const f = plume().map((g) => g.rotateZ(1.75)), pair = (a, m1, b, m2) => group(drawn(a, m1), drawn(b, m2));
-    this.hammer = pair(tool[0], mat.ink, tool[1], mat.pen); this.feather = pair(f[0], mat.pen, f[1], mat.ink);
-    this.realHammer = pair(tool[0], mat.ink, tool[1], mat.paper); this.realFeather = pair(f[0], mat.paper, f[1], mat.ink);
+    this.hammer = pair(tool[0], mat.paper, tool[1], mat.pen); this.feather = pair(f[0], mat.pen, f[1], mat.paper);
+    this.realHammer = pair(tool[0], mat.paper, tool[1], mat.paper); this.realFeather = pair(f[0], mat.paper, f[1], mat.paper);
+    const stars = []; for (let i = 0; i < 80; i++) stars.push(ball(0.008 + 0.014 * r() ** 3, (r() - 0.5) * 9, r() * 4.4, -7 - r() * 2, 8));
+    this.stars = flat(merge(stars), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
     const pits = []; for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 7, z = -0.9 - r() * 1.4 + (i % 4 === 0 ? 2.1 : 0), w = 0.05 + 0.2 * r() ** 2; if (Math.abs(x) < 0.7 && z > -1) continue; pits.push(new THREE.TorusGeometry(w, w * 0.26, 8, 28).rotateX(Math.PI / 2).scale(1, 0.32, 1).translate(x, drop(x / 1.18, z / 1.18) * 1.18, z)); }
     this.pits = mesh(merge(pits), place(0.3, 0.3), false);
     this.earth = earthMesh(0.34); this.earth.group.position.set(2.1, 1.5, -6);
-    this.group = group(this.man, this.hammer, this.feather, this.realHammer, this.realFeather, this.pits, this.earth.group); this.size = 2.6; this.bare = true;
+    this.group = group(this.man, this.hammer, this.feather, this.realHammer, this.realFeather, this.pits, this.stars, this.earth.group); this.size = 2.6; this.bare = true;
   }
   view(s, v) { return { yaw: 0.06, pitch: 0.1, sway: 0.05, fit: [[-1.3, 0, 0], [1.3, 0, 0], [0, 2.05, 0]] }; }
   update(s, v) {

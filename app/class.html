@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class map: Newton</title>
+<meta name="description" content="Paste your class's codes and see which universes they drew, which world to run first, and who to pair up.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 10h11q12 2 14 18' fill='none' stroke='%2316264a' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='8' r='5' fill='%23c9200a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="class.css">
+</head>
+<body class="page class-page">
+<header class="page-top"><a class="brand" href="index.html">Newton</a><a class="back" href="inside.html">How it works</a></header>
+<main class="page-main">
+  <section class="enter">
+    <h1>See what your class believes</h1>
+    <p class="say">Everyone draws a falling ball in <a href="index.html">Newton</a> and gets a code at the end. Paste the codes here, straight from the class chat. No names, no accounts. Nothing leaves this page, and it forgets everything when you close it.</p>
+    <label for="codes">Class codes</label>
+    <textarea id="codes" rows="5" spellcheck="false" autocomplete="off" placeholder="7K2M-Q9XD"></textarea>
+    <p class="note" id="found" role="status"></p>
+    <div class="actions"><button class="chip" type="button" id="sample">Try a made-up class</button><button class="quiet" type="button" id="clear">Clear</button></div>
+  </section>
+  <section id="result" hidden>
+    <p class="made-up" id="madeUp" hidden>Made-up class. These 24 students are invented.</p>
+    <h2 tabindex="-1" id="headline"></h2>
+    <p class="say" id="headSay"></p>
+    <figure class="map"><div id="map"></div><figcaption>Each dot is one student&rsquo;s first line. A thin line means they later drew our universe.</figcaption></figure>
+    <h2>Your next ten minutes</h2>
+    <ol class="plan" id="plan"></ol>
+    <div id="ideasBox"><h2>Every wrong idea, counted</h2>
+    <table><thead><tr><th scope="col">Idea</th><th scope="col">Students</th><th scope="col">World that breaks it</th></tr></thead><tbody id="ideas"></tbody></table></div>
+    <h2>First idea, last idea</h2>
+    <p class="say" id="change"></p>
+  </section>
+</main>
+<script src="engine.js"></script>
+<script src="reader-weights.js"></script>
+<script src="reader.js"></script>
+<script src="words.js"></script>
+<script src="code.js"></script>
+<script src="class.js"></script>
+</body>
+</html>

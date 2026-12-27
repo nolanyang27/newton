@@ -105,7 +105,7 @@ function create(canvas) {
     w.update(s, v, L, dt);
     light(camera, ...(w.space ? [0, 0, 0] : [cam.x, 0, cam.z]), w.shadow || w.size, w.space ? [-1, 0.75, 0.75] : w.plate ? [-0.5, 0.7, 1.1] : [-0.5, 1.15, 0.75]);
     penWidth.value = v.pen * 0.62; shared.dots.value = dpr; shared.frame.value.set(W, H);
-    const h = project(cam.x, 0, -w.size); sky.material.uniforms.horizon.value.set((H - h.y) * dpr, H * dpr); sky.material.uniforms.bands.value = w.space || w.plate || !alive ? 0 : 1;
+    const h = project(cam.x, 0, -w.size); sky.material.uniforms.horizon.value.set((H - h.y) * dpr, H * dpr); sky.material.uniforms.bands.value = w.space || w.plate || w.bare || !alive ? 0 : 1;
     renderer.render(scene, camera);
     return { labels, rings, flood: f < 1 ? { x: cx, y: cy, r: radius } : null };
   }

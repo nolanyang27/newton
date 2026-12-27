@@ -156,6 +156,32 @@
     return { ...out, status: 'law', law, id: other.id, exact: r.kinds[BENT] < 0.5 && (law.kind & 3) !== 3 };
   }
 
+  /** Two numbers for one law: sideways speed left at the floor, and the share fallen at half time. */
+  function numbers(law) {
+    const a = WL.push(law, 0.1), b = WL.push(law, LAND) - WL.push(law, LAND - 0.1);
+    return { kept: a ? b / a : 0, half: WL.weight(law, LAND / 2) / WL.weight(law, LAND) };
+  }
+  /** Average gap in meters between two lines. */
+  const gap = (a, b) => { const p = WL.resample(a, 40), q = WL.resample(b, 40); return p.reduce((s, v, i) => s + Math.hypot(v.x - q[i].x, v.y - q[i].y), 0) / 40; };
+
+  /** Put the two readers together. The first names one of 12 laws. This one says how sure that is, what lies
+      between the names, and which law to run. keep: the name was settled earlier, only the details may move. */
+  function settle(first, look, { keep = null } = {}) {
+    const d = decide(look, { seed: 7 }), pool = sample(look, 60, { seed: 11 }), out = { ...first, look, exact: true, pool };
+    const nearest = (id) => { const own = d.top.find((t) => t.id === id); return own && own.law; };
+    const use = (id, exact) => { const law = nearest(id) || first.law; return { ...out, status: 'law', law, v: law.speed ?? first.v, exact, pool: pool.filter((l) => (nameOf(l) === 'keep-accel') === (id === 'keep-accel')) }; };
+    if (keep) return use(keep, true);
+    if (first.reason === 'up' || first.reason === 'back') return out;
+    if (first.status === 'unknown') return d.status === 'law' && !d.ours && look.kinds[NOTHING] < 0.2 ? use(d.id, false) : out;
+    if (first.status === 'law' && first.law.id === 'keep-accel') {
+      if (d.ourChance >= DOUBT) return use('keep-accel', true);
+      const other = d.top.find((t) => t.id !== 'keep-accel');
+      return other ? use(other.id, false) : out;
+    }
+    if (first.status === 'law') return use(first.law.id, d.id === first.law.id ? d.exact : false);
+    return out;
+  }
+
   /* ---------- a second line ---------- */
   /** How a law's ball would go in another set-up, as points and as a few numbers to compare. */
   const second = (law, setup, n = 40) => WL.tableDrop(law, law.speed, n, SETUPS[setup]);
@@ -182,5 +208,5 @@
     return pool[best];
   }
 
-  return { SIZE, POINTS, SETUPS, SIDE, FALL, MOMENTS, HALF, BENT, NOTHING, OURS, features, look, read, sample, decide, nameOf, curvesOf, second, bestSetup, guess, rng, get count() { return net().count; } };
+  return { SIZE, POINTS, SETUPS, SIDE, FALL, MOMENTS, HALF, BENT, NOTHING, OURS, features, look, read, sample, decide, settle, numbers, gap, nameOf, curvesOf, second, bestSetup, guess, rng, get count() { return net().count; } };
 });

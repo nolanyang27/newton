@@ -1,8 +1,13 @@
 /* Every sentence that depends on a law or a result. Plain words, short lines. */
 (function (root) {
   'use strict';
+  const WL = root.WL || require('./engine.js');
   const m = (x) => `${x < 10 ? x.toFixed(1) : Math.round(x)}\u00a0m`; // the number and its unit stay on one line
   const span = (days) => days >= 1 ? `${days.toFixed(1)} days` : days * 24 >= 1.5 ? `${Math.round(days * 24)} hours` : days * 1440 >= 1.5 ? `${Math.round(days * 1440)} minutes` : 'about a minute';
+
+  /** Weight's rule. Between and beyond the named ones, distance fallen grows like time to some other power. */
+  const free = (law) => law.falling === 'wait' || law.order === undefined || law.order === 2 || (law.falling === 'steady' && law.order === 1) ? null : law.order < 0.97 ? 'slows' : law.order < 2 ? 'less' : 'more';
+  const falling = (law) => ({ slows: 'Pulls hard at first, then less and less.', less: 'Adds speed, but less and less.', more: 'Adds speed, more and more each moment.' })[free(law)] || WL.FALLING[law.falling].text;
 
   // Who thought so before. Each line has a source in CREDITS-product.md.
   const COMPANY = {
@@ -32,6 +37,8 @@
       if (s === 'grow') return ['The ball takes off', 'In your universe, something keeps pushing. The shot sped up and never came back.'];
       if (r.kind === 'never') return ['The ball never comes down', 'In your universe, weight only picks a falling speed. Here that is slower than the throw goes up.'];
       if (s === 'fade') return [`The shot dies ${m(Math.max(0.1, r.landX))} out`, 'In your universe, motion gets used up. The hoop is 4.2 m away.'];
+      if (free(law) === 'more') return [r.kind === 'short' ? 'The shot falls short' : 'The shot misses', 'In your universe, weight builds up as things fall. The longer the flight, the harder the ball drops.'];
+      if (free(law)) return ['The shot sails long', 'In your universe, weight gives up on long falls. The ball hardly comes down.'];
       if (law.falling === 'wait') return ['The shot sails long', 'In your universe, weight waits. The ball flew straight before it began to curve.'];
       return ['The shot misses', 'The same aim goes in under our law.'];
     },
@@ -40,6 +47,8 @@
       if (r.outcome === 'kept') return ['Both cars stop at their marks', 'Twice the speed took four times the road: 14 m, then 55 m.'];
       if (s === 'quit') return ['The cars stop dead', 'In your universe, motion ends when nothing drives it. Real cars need 14 m and 55 m.'];
       if (s === 'grow') return ['The cars speed up', 'In your universe, something keeps pushing. The brakes lose.'];
+      if (law.falling !== 'wait' && free(law)) return law.order < 2 ? [a.stop === null || b.stop === null ? 'The brakes give up' : 'Both cars miss their marks', `In your universe, a push does less the longer it lasts. ${b.stop === null ? 'The fast car never stops.' : `The cars stopped at ${m(a.stop)} and ${m(b.stop)}.`}`]
+        : ['Both cars miss their marks', `In your universe, a push builds up. The cars stopped at ${m(a.stop)} and ${m(b.stop)}. Real cars need 14 m and 55 m.`];
       if (a.stop === null || b.stop === null) return ['The brakes never win', 'In your universe, a push only changes speed once. The brakes took off about 3 mph, then the cars rolled on.'];
       if (s === 'fade') return [`Stopped after ${m(a.stop)} and ${m(b.stop)}`, 'In your universe, motion gets used up, so the cars hardly needed brakes. Real cars need 14 m and 55 m.'];
       return ['Both cars miss their marks', `In your universe, a push waits before it works. The cars stopped at ${m(a.stop)} and ${m(b.stop)}.`];
@@ -52,11 +61,14 @@
       if (law.rule === 'heavy' && r.kind === 'hit') return [`The Moon hits Earth in ${span(r.days)}`, 'In your universe, heavy things fall faster. The Moon is far heavier than any ball.'];
       if (law.rule === 'curl') return r.kind === 'hit' ? [`The Moon hits Earth in ${span(r.days)}`, 'In your universe, motion keeps its curve, and Earth bends it even more.']
         : ['The Moon swoops in', `In your universe, motion keeps its curve, and Earth bends it even more. The Moon dives to ${Math.round(100 * r.nearest)}% of its distance and back.`];
+      if (r.kind === 'hit' && s === 'keep') return [`The Moon hits Earth in ${span(r.days)}`, 'In your universe, weight builds up the longer it pulls. Over days, that beats the Moon\u2019s motion.'];
       if (r.kind === 'hit') return [`The Moon hits Earth in ${span(r.days)}`, s === 'quit'
         ? 'In your universe, motion ends when nothing carries it. Nothing carries the Moon.'
         : 'In your universe, motion gets used up. The real Moon has kept moving for over four billion years.'];
       if (r.kind === 'still') return ['The Moon hangs still', 'In your universe, its motion ended and Earth\u2019s pull barely moves it. The real Moon laps Earth every 27 days.'];
       if (s === 'grow') return [`The Moon is gone in ${span(r.days)}`, 'In your universe, something keeps pushing, so it shot away.'];
+      if (free(law) === 'more') return ['The Moon is flung away', 'In your universe, weight builds up the longer it pulls. It whips the Moon around, then loses it.'];
+      if (free(law)) return ['The Moon drifts away', 'In your universe, a pull does less the longer it lasts. Over days it gives up, and the Moon leaves.'];
       return ['The Moon drifts away', 'In your universe, a pull only sets a speed. Earth\u2019s pull out there is tiny, so the Moon\u2019s path barely bends.'];
     },
     jump(law, r) {
@@ -110,7 +122,46 @@
     moon: (r) => r.kind === 'hit' ? [`Hits Earth in ${span(r.days)}`, 'Can any speed keep it up?'] : r.kind === 'still' ? ['The Moon hangs still', 'Does any speed get it moving?'] : r.kind === 'left' || r.kind === 'drift' ? ['The Moon leaves', 'Try another speed.'] : r.outcome === 'kept' ? ['The Moon stays up', 'A steady circle.'] : ['A stretched orbit', 'It still comes back around.'],
   };
 
-  const GUESS = { orbit: 'keep circling', hit: 'fall to Earth', left: 'fly away' };
+  // One call before each world. The learner says what their own law will do.
+  const CALL = {
+    basketball: { ask: 'Next, a free throw. In your universe, where does it go?', options: [['in', 'In'], ['short', 'Too short'], ['long', 'Too long']], said: (c) => `You said ${{ in: 'it would go in', short: 'it would fall short', long: 'it would go long' }[c]}` },
+    car: { ask: 'Next, two cars brake. In your universe, where does the fast one stop?', options: [['early', 'Too soon'], ['marks', 'On its mark'], ['late', 'Too late']], said: (c) => `You said the fast car would stop ${{ early: 'too soon', marks: 'on its mark', late: 'too late' }[c]}` },
+    moon: { ask: 'Next, the Moon. In your universe, what does it do?', options: [['orbit', 'Keeps circling'], ['hit', 'Falls to Earth'], ['left', 'Flies away']], said: (c) => `You said it would ${{ orbit: 'keep circling', hit: 'fall to Earth', left: 'fly away' }[c]}` },
+    jump: { ask: 'Next, a jump at the equator. Where do you land?', options: [['same', 'Same spot'], ['west', 'To the west'], ['east', 'To the east']], said: (c) => `You said ${{ same: 'the same spot', west: 'to the west', east: 'to the east' }[c]}` },
+    feather: { ask: 'Next, a hammer and a feather on the Moon. Which lands first?', options: [['same', 'Together'], ['heavy', 'Hammer'], ['light', 'Feather']], said: (c) => `You said ${{ same: 'together', heavy: 'the hammer', light: 'the feather' }[c]}` },
+    hammer: { ask: 'Next, a hammer throw. After the thrower lets go, where does it fly?', options: [['same', 'Straight on'], ['curl', 'Keeps curving'], ['out', 'Outward']], said: (c) => `You said ${{ same: 'straight on', curl: 'it would keep curving', out: 'outward' }[c]}` },
+  };
+  /** Which of those calls a result matches. */
+  function callOf(world, r) {
+    if (world === 'basketball') return r.kind === 'in' ? 'in' : r.kind === 'short' || (r.miss !== null && r.miss < 0) ? 'short' : 'long';
+    if (world === 'car') { const c = r.cars[1]; return r.outcome === 'kept' ? 'marks' : c.stop === null || c.stop > WL.GEO.car.marks[1] ? 'late' : 'early'; }
+    if (world === 'moon') return r.outcome === 'kept' ? 'orbit' : r.kind === 'drift' ? 'left' : r.kind;
+    if (r.outcome === 'kept') return 'same';
+    return world === 'jump' ? 'west' : world === 'feather' ? 'heavy' : r.kind === 'circles' ? 'curl' : 'out';
+  }
+
+  // One more line. In 'guess' Newton commits to an answer first. In 'test' the learner meets a table they haven't seen.
+  const MORE = {
+    guess: {
+      ask: 'Now it rolls twice as fast', say: 'Same table. I\u2019ve already guessed the line you\u2019ll draw. Draw it, and I\u2019ll show you mine.',
+      result(cm, law) {
+        const near = cm < 6 ? 'I guessed it' : cm < 14 ? 'I was close' : 'You surprised me', off = `My thin line was ${Math.max(1, Math.round(cm))}\u00a0cm off on average.`;
+        const learned = law.hold ? 'Now I know more: in your universe, a faster ball stays up longer.'
+          : law.sideways === 'fade' ? (law.lasts < 0 ? 'Now I know more: your push lasts a set distance, so speed doesn\u2019t carry a ball farther.' : law.lasts > 0 ? 'Now I know more: in your universe, a faster ball\u2019s push lasts longer.' : 'Now I know more: your push lasts a set time, so a faster ball gets farther.')
+          : 'Your law works the same way for a faster ball.';
+        return [near, `${off} ${learned}`];
+      },
+    },
+    test: {
+      ask: 'One you haven\u2019t seen', say: 'The table is twice as high. The ball rolls off at the same speed as before: the balls on top are a tenth of a second apart. Where does it land?',
+      right: ['Yes, about 1.4 times as far', 'Twice the height takes only 1.4 times as long, because the ball keeps speeding up on the way down.'],
+      same: ['It lands farther out', 'A longer fall takes more time, and the ball keeps moving sideways the whole time. It lands 1.4 times as far.'],
+      twice: ['Not quite that far', 'Twice the height isn\u2019t twice the time. The ball keeps speeding up, so it covers the second half faster. It lands 1.4 times as far.'],
+    },
+    end: { right: 'You also got a table you had never seen.', same: 'The taller table caught you out. That one is hard.', twice: 'The taller table caught you out. That one is hard.' },
+  };
+  /** How far they drew it, next to the first table: the same, about 1.4 times, or about twice. */
+  const farther = (k) => k < 1.19 ? 'same' : k > 1.68 ? 'twice' : 'right';
 
   // A question about their own evidence, never the answer.
   const HINT = {
@@ -139,6 +190,6 @@
     input: 'I need a line to the floor and three flashes.',
   };
 
-  root.WLWords = { START, RESULT, DIAL, HINT, PROBLEM, UNKNOWN, COMPANY, GUESS, PROBE, WHY, PROBE_PROBLEM };
+  root.WLWords = { START, RESULT, DIAL, HINT, PROBLEM, UNKNOWN, COMPANY, CALL, callOf, MORE, farther, falling, PROBE, WHY, PROBE_PROBLEM };
 })(typeof window !== 'undefined' ? window : globalThis);
 if (typeof module === 'object' && module.exports) module.exports = globalThis.WLWords;

@@ -2,6 +2,7 @@
    Meters as in INTERFACE.md; the visitor's motion is always at depth z = 0. */
 import { THREE, TAU, mat, ink, place, drawn, clamp, ease, smooth, has, random, at, mesh, rod, box, ball, merge, figure, Tube, Balls, strobe, PEN, INK, PAPER } from './kit.js';
 import land from './coast.js';
+import { Shadows, Fan } from './why.js';
 
 const TICK = 0.1;
 const group = (...kids) => { const g = new THREE.Group(); g.add(...kids); return g; };
@@ -15,9 +16,9 @@ export function patch(geo, material) {
 /* ---------- lines and balls every table-like scene uses ---------- */
 export class Marks {
   constructor(max = 70) {
-    this.draw = new Tube(mat.line); this.fit = new Tube(mat.line); this.ghost = new Tube(mat.faint);
+    this.draw = new Tube(mat.line); this.fit = new Tube(mat.line); this.ghost = new Tube(mat.faint); this.fan = new Fan();
     this.mine = new Balls(max); this.ours = new Balls(max, true);
-    this.group = group(this.draw.group, this.fit.group, this.ghost.group, this.mine.group, this.ours.group);
+    this.group = group(this.draw.group, this.fit.group, this.ghost.group, this.mine.group, this.ours.group, this.fan.group);
     this.ghost.group.traverse((o) => { o.castShadow = false; });
   }
   update(s, v, r, L, gap = TICK, place) {
@@ -25,6 +26,7 @@ export class Marks {
     this.draw.set(s.drawing, v.pen * (running ? 0.42 : 0.9) * px);
     this.fit.set(s.fit, v.pen * 0.38 * px);
     this.ghost.set(s.ghost, v.pen * 0.5 * px);
+    this.fan.set(s.fan, v.pen * 0.42 * px);
     this.mine.begin(); this.ours.begin();
     strobe(this.ours, s.real, t, gap, r, place); strobe(this.mine, s.run, t, gap, r, place);
     const br = v.br * px;
@@ -41,19 +43,32 @@ export class Marks {
 /* ---------- table ---------- */
 export class Table {
   constructor() {
-    const H = 0.784, R = 0.04, top = H - R, leg = (x, z) => rod([x, 0.02, z], [x * 0.97 - 0.01, top - 0.04, z], 0.016);
+    const R = 0.04;
     this.marks = new Marks();
     this.a = drawn(ball(1), mat.pen); this.b = drawn(ball(1), mat.ink);
     this.pathA = new Tube(mat.faint); this.pathB = new Tube(ink({ base: INK, dark: INK, opacity: 0.3 }));
-    this.furniture = mesh(merge([box(0.66, 0.036, 0.46, 0.016, -0.33, top - 0.018, -0.12), leg(-0.58, 0.05), leg(-0.09, 0.05), leg(-0.58, -0.29), leg(-0.09, -0.29), rod([-0.58, 0.3, -0.29], [-0.09, 0.3, -0.29], 0.01), rod([-0.58, 0.3, -0.29], [-0.58, 0.3, 0.05], 0.01), rod([-0.09, 0.3, -0.29], [-0.09, 0.3, 0.05], 0.01)]), mat.ink);
-        this.group = group(this.furniture, this.marks.group, this.a, this.b, this.pathA.group, this.pathB.group);
+    this.furniture = new THREE.Group(); this.tables = {}; this.why = new Shadows();
+    this.group = group(this.furniture, this.why.group, this.marks.group, this.a, this.b, this.pathA.group, this.pathB.group);
     this.group.position.y = R; // the floor is where the ball's center stops, one radius up
-    this.furniture.position.y = -R; this.size = 2.2; this.marks.mine.floor = -R;
+    this.furniture.position.y = -R; this.size = 2.2; this.marks.mine.floor = -R; this.R = R;
   }
-  view(s) { return s.phase === 'law' || s.phase === 'win' ? { yaw: -0.24, pitch: 0.13, sway: 0.05 } : { yaw: 0, pitch: 0.085, exact: true }; }
+  /** A table of any height. */
+  stand(H) {
+    for (const k in this.tables) this.tables[k].visible = Number(k) === H;
+    if (this.tables[H]) return;
+    const top = H - this.R, leg = (x, z) => rod([x, 0.02, z], [x * 0.97 - 0.01, top - 0.04, z], 0.016);
+    this.furniture.add(this.tables[H] = mesh(merge([box(0.66, 0.036, 0.46, 0.016, -0.33, top - 0.018, -0.12), leg(-0.58, 0.05), leg(-0.09, 0.05), leg(-0.58, -0.29), leg(-0.09, -0.29), rod([-0.58, 0.3, -0.29], [-0.09, 0.3, -0.29], 0.01), rod([-0.58, 0.3, -0.29], [-0.58, 0.3, 0.05], 0.01), rod([-0.09, 0.3, -0.29], [-0.09, 0.3, 0.05], 0.01)]), mat.ink));
+  }
+  view(s, v) {
+    this.size = Math.max(2.2, v.span + 0.7);
+    if (s.shadows && has(s.run)) return { yaw: -0.52, pitch: 0.3, sway: 0.04, pad: v.small ? 14 : 34, fit: [[-0.62, 0, 0], [v.wall + 0.02, 0, 0.28], [v.wall, v.H * 1.2 + 0.04, 0.28], [0, -0.03, 0.28]] };
+    return s.phase === 'law' || s.phase === 'win' ? { yaw: -0.24, pitch: 0.13, sway: 0.05 } : { yaw: 0, pitch: 0.085, exact: true }; }
   update(s, v, L) {
     const r = Math.max(0.04, 9 / v.k), pr = Math.max(r, 13 / v.k), m = this.marks;
-    m.update(s, v, r, L);
+    m.mine.floor = m.ours.floor = (s.shadows ? 0.012 + v.pen / v.k : 0) - this.R; // room for the outline above the paper
+    this.stand(v.H); m.update(s, v, r, L); this.why.update(s, v, L, this.R);
+    const split = this.why.group.visible; // the two lights replace the sun for the ball itself
+    for (const g of [m.mine.sets[0], m.fit.mesh, m.fit.a, m.fit.b, m.draw.mesh, m.draw.a, m.draw.b]) g.castShadow = !split; m.ours.sets[0].castShadow = !split;
     const pair = s.pair || [];
     [[this.a, this.pathA], [this.b, this.pathB]].forEach(([o, tube], n) => {
       const p = pair[n]; o.visible = Boolean(p); tube.set(p && p.path, 0.006);
@@ -62,9 +77,9 @@ export class Table {
       L.text(p.name, q.x, q.y, pr, { size: pr * v.k * 1.25, align: 'center', weight: 700, color: '#fff' });
     });
     if (!has(s.run) && !pair.length) {
-      const q = s.ball || { x: 0, y: 0.784 }, ph = s.phase;
+      const q = s.ball || { x: 0, y: v.H }, ph = s.phase, roll = Math.min(r * 0.72, v.step * 0.42); // slow balls bunch up
       m.mine.add(q.x, q.y, 0, r);
-      if (ph === 'intro' || ph === 'draw') for (let i = 1; i <= 3; i++) if (q.x - i * 0.17 > -0.6 && q.y > 0.77) m.mine.add(q.x - i * 0.17, q.y - r * (0.18 + i * 0.12), 0, r * (0.82 - i * 0.12));
+      if (ph === 'intro' || ph === 'draw') for (let i = 1; i <= v.before; i++) if (q.x - i * v.step > -0.6 && q.y > v.H - 0.014) m.mine.add(q.x - i * v.step, s.drop ? q.y - r + roll : q.y - r * (0.18 + i * 0.12), 0, s.drop ? roll : r * (0.82 - i * 0.12));
       if (ph === 'draw' && !has(s.drawing) && !s.inking) {
         L.ring(q.x, q.y, 0, r * v.k + 11 + (s.calm ? 0 : 3 * Math.sin((s.clock || 0) * 3)));
         L.text('Start here', q.x, q.y, 0, { dy: -r * v.k - 32, size: v.small ? 16 : 20, align: 'center' });
@@ -84,7 +99,7 @@ export class Universes {
   }
   update(s, v, dt, toPlane, colorOf, flood) {
     const U = s.universes, odds = s.odds;
-    if (!has(U) || !odds) {
+    if (!has(U) || s.lawId) {
       // The law is known: the last universe standing grows into the flood, and the rest go.
       if (!this.fates || !s.lawId || s.calm || flood >= 1) { this.fates = this.last = null; this.group.visible = false; return; }
       this.fates.forEach((f, i) => { f.size = Math.max(0, f.size - dt * 3); const q = i === this.best.i ? this.best.r * (1 + 5 * flood) * (1 - flood) : f.size * this.best.r; this.mesh.getMatrixAt(i, this.m); this.v.setFromMatrixPosition(this.m); this.mesh.setMatrixAt(i, this.m.makeScale(q, q, q).setPosition(this.v)); });
@@ -99,18 +114,18 @@ export class Universes {
       for (let i = 0; i < n; i++) { this.fates.push({ size: 0, fall: 0, wait: 0.05 + (U[i].side + U[i].fall) * 0.22 }); this.mesh.setColorAt(i, colorOf(U[i].lawId)); }
       this.mesh.instanceColor.needsUpdate = true; this.mesh.count = n;
     }
-    const a = toPlane(v.L + 30, v.floor - 44, Z), low = 0.05, b = toPlane(v.R - 30, v.T + 22, Z), r = Math.min(0.03 + 0 * v.k, Math.sqrt(Math.abs((b.x - a.x) * (b.y - a.y)) / n) * 0.29);
-    let top = 0; for (let i = 1; i < n; i++) if (odds[i] > odds[top]) top = i;
+    const a = toPlane(v.L + 30, v.floor - 44, Z), low = 0.05, b = toPlane(v.R - 30, v.T + v.crowd, Z), r = Math.min(0.03 + 0 * v.k, Math.sqrt(Math.abs((b.x - a.x) * (b.y - a.y)) / n) * 0.29);
+    let top = 0; for (let i = 1; i < n; i++) if (odds && odds[i] > odds[top]) top = i;
     this.best = { i: top, r };
     for (let i = 0; i < n; i++) {
-      const f = this.fates[i], out = odds[i] < 0.03, want = out ? 0 : 0.42 + 0.58 * Math.sqrt(odds[i]);
+      const f = this.fates[i], o = odds ? odds[i] : 0.35, out = o < 0.03, want = out ? 0 : 0.42 + 0.58 * Math.sqrt(o), at = v.spot(U[i]);
       if (s.calm) { f.size = want; f.fall = 0; }
       else if ((f.wait -= dt) > 0) f.size = 0;
       else if (out && f.size > 0.01) { f.fall += dt; f.size = Math.max(0, f.size - dt * 0.85); }
       else { f.fall = 0; f.size += (want - f.size) * Math.min(1, dt * 7); }
-      const q = f.size > 0.01 ? f.size * r : 0, y0 = Math.max(a.y, low), y = y0 + (b.y - y0) * U[i].fall - 2.6 * f.fall * f.fall;
-      this.mesh.setMatrixAt(i, this.m.makeScale(q, q, q).setPosition(a.x + (b.x - a.x) * U[i].side, Math.max(y, q), Z + 0.45 * f.fall));
-      if (i === top) Object.assign(this.best, { x: a.x + (b.x - a.x) * U[i].side, y, z: Z });
+      const q = f.size > 0.01 ? f.size * r : 0, y0 = Math.max(a.y, low), y = y0 + (b.y - y0) * at.y - 2.6 * f.fall * f.fall;
+      this.mesh.setMatrixAt(i, this.m.makeScale(q, q, q).setPosition(a.x + (b.x - a.x) * at.x, Math.max(y, q), Z + 0.45 * f.fall));
+      if (i === top) Object.assign(this.best, { x: a.x + (b.x - a.x) * at.x, y, z: Z });
     }
     this.mesh.instanceMatrix.needsUpdate = true;
   }
@@ -223,7 +238,7 @@ export class Road {
     cars.forEach((c, n) => {
       this.mine[n].set(Math.min(c.x, 400), LANES[n][0]); this.skids[n].position.set(0, 0.034, LANES[n][0]); this.skids[n].scale.x = clamp(c.x - 5.6, 0.001, 300);
       const real = s.realCars && s.realCars[n]; this.ours[n].group.visible = Boolean(real); if (real) this.ours[n].set(real.x, LANES[n][1]);
-      if (c.x < 90) L.text(`${c.mph || (n ? 60 : 30)} mph`, Math.min(c.x, 400) - (n ? 3.2 : 7), n ? 3.9 : 1.5, LANES[n][0], { dx: n ? 0 : -9, dy: n ? size * -0.7 : 0, size: size * 1.1, align: n ? 'center' : 'right', weight: 700 });
+      if (c.x < 90) L.text(`${c.mph || (n ? 60 : 30)} mph`, Math.min(c.x, 400) - (n ? 3.2 : 7), n ? 4.7 : 1.5, LANES[n][0], { dx: n ? 0 : -9, dy: n ? size * -0.7 : 0, size: size * 1.1, align: n ? 'center' : 'right', weight: 700 });
     });
     const low = { dy: size * 0.9, size, align: 'center', weight: 700 };
     L.text('Brakes on', 0, 0, 2.6, low); L.text('14 m', 14, 0, 2.6, low); L.text('55 m', 55, 0, -6.6, low);
@@ -261,6 +276,7 @@ export class Space {
     const r = random(12), stars = []; for (let i = 0; i < 90; i++) { const a = r() * TAU, d = 0.9 + r() * 3.6; stars.push(ball(0.012 + 0.022 * r() ** 3, Math.cos(a) * d * 1.3, Math.sin(a) * d * 0.9, -5 - r() * 3, 8)); }
     this.stars = flat(merge(stars), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9 }));
     this.plane = group(this.earth.group, this.moon, this.marks.group, this.trail.group, this.realTrail.group); this.plane.rotation.x = -0.72;
+    this.fan = new Fan(); this.plane.add(this.fan.group);
     this.group = group(this.plane, this.stars); this.size = 3; this.space = true;
     this.earth.group.rotation.x = 1.13; this.earth.globe.rotation.y = 1.2;
   }
@@ -272,6 +288,8 @@ export class Space {
     const t = s.t == null ? 1e9 : s.t, r = Math.max(0.075, 9 / v.k), size = v.small ? 13 : 16;
     let mine = s.run; // the bodies are drawn large, so a falling Moon stops where the drawings touch
     if (has(mine)) for (let i = 1; i < mine.length; i++) if (Math.hypot(mine[i].x, mine[i].y) < 0.29) { mine = mine.slice(0, i + 1); break; }
+    if (s.fan !== this.fanOf) { this.fanOf = s.fan; this.fanRuns = has(s.fan) ? s.fan.map((run) => { const i = run.findIndex((q) => Math.hypot(q.x, q.y) < 0.29); return i < 0 ? run : run.slice(0, i + 1); }) : null; }
+    this.fan.set(this.fanRuns, v.pen * 0.42 / v.k, -0.012);
     const m = this.marks; m.mine.begin(); m.ours.begin();
     const upto = (run) => { const a = run.filter((q) => q.t <= t); if (a.length < run.length) a.push(at(run, t)); return a; };
     this.trail.set(has(mine) ? upto(mine) : null, 0.007); this.realTrail.set(has(s.real) ? upto(s.real) : null, 0.0035);
