@@ -1,13 +1,22 @@
-# Credits: product
+# Credits
 
-The app's code was written for this project. Two things ship with it that others made: three.js r188 (MIT License, copyright three.js authors), inside world3d.js, and the National Park typeface (SIL Open Font License). Playwright (Apache-2.0) runs the browser tests. JAX and NumPy trained the network. None of those three is part of the app.
+The code was written for this project, and so was everything you see: the flat scenes are drawn by app/scene.js and the 3D worlds by worlds3d/src. There are no stock images, 3D models, icons or illustration libraries.
 
-Data:
+## Shipped with the app
+| Item | Source | License |
+|---|---|---|
+| National Park typeface (app/fonts/national-park.woff2) | The National Park Project Authors, github.com/benhoepner/National-Park, packaged by Fontsource (@fontsource-variable/national-park 6.0.0) | SIL Open Font License 1.1, text in app/fonts/national-park-OFL.txt |
+| three.js r188, the 3D library inside app/world3d.js | three.js authors, npm three@0.188.0 | MIT, text in worlds3d/THREE-LICENSE.txt |
+| Coastlines on the Earth (worlds3d/src/coast.js) | Natural Earth 1:110m land, through npm world-atlas 2.0.2 | Natural Earth is public domain; world-atlas is ISC |
+
+Used to build and test, not part of the app: Playwright (Apache-2.0), JAX (Apache-2.0), NumPy (BSD-3-Clause).
+
+## Data
 | Data | How it's used | License |
 |---|---|---|
 | Quick, Draw! dataset by Google: https://github.com/googlecreativelab/quickdraw-dataset | Pen strokes from "line" drawings, reduced to how far they stray from straight, shake our simulated drawings. "Squiggle", "zigzag" and "circle" strokes serve as lines that follow no law. A small held-out part is in tests/data/, changed as described | CC BY 4.0 |
 
-Facts used in the app or engine:
+## Facts in the app
 | Fact | Where | Source |
 |---|---|---|
 | Braking distances 14 m at 30 mph and 55 m at 60 mph (thinking distance not included) | car world | UK Highway Code typical stopping distances, as listed by the RAC: https://www.rac.co.uk/drive/advice/learning-to-drive/stopping-distances . The engine uses brakes of 6.54 m/s², which gives 13.7 m and 55.0 m |

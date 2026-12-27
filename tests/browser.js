@@ -144,7 +144,7 @@ const tests = {
     await page.click('#live'); await t.result('hammer'); await page.waitForTimeout(300); await t.snap('c-hammer'); assert.equal(await page.getAttribute('#outcome', 'data-result'), 'broken');
     await page.click('#next'); await t.until('change'); await page.click('#changeDraw'); await t.answer(true); await page.click('#probeGo'); for (let i = 0; i < 3; i++) await page.click('#next');
     await t.until('win'); await page.click('text=One more question'); assert.equal(await t.answer(false, 'c'), 'runner'); await t.until('law'); assert.equal(await t.heading(), 'Left Behind'); await page.waitForTimeout(1500); await t.snap('c-runner-law');
-    await page.click('#live'); await t.result('jump'); await page.waitForTimeout(300); await t.snap('c-jump'); assert.match(await page.textContent('#outAsk'), /282 m to the west/);
+    await page.click('#live'); await t.result('jump'); await page.waitForTimeout(300); await t.snap('c-jump'); assert.match(await page.textContent('#outAsk'), /282\sm to the west/);
     assert.deepEqual(t.log.errors, []); await t.close();
   },
   async 'universes drop out as they draw'(b, size) {
@@ -202,6 +202,13 @@ const tests = {
     await page.keyboard.press('Enter'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
     await page.focus('#find'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
     assert.ok(['law', 'pair'].includes(await t.step()), await t.step()); await t.close();
+  },
+  async 'keyboard alone answers the extra questions'(b, size) {
+    const t = await open(b, size), { page } = t, press = async (k, n) => { for (let i = 0; i < n; i++) await page.keyboard.press(k); };
+    await t.drawLaw('keep-accel', 2); await t.until('law'); await page.focus('#live'); await page.keyboard.press('Enter'); await t.until('probe');
+    await page.focus('#stage'); await press('ArrowDown', 14); await page.keyboard.press('Enter'); assert.equal(await page.textContent('#probeAsk'), 'They land together');
+    await page.focus('#probeGo'); await page.keyboard.press('Enter'); await page.focus('#stage'); await press('ArrowUp', 15); await page.keyboard.press('Enter');
+    assert.equal(await page.textContent('#probeAsk'), 'It goes straight on'); assert.deepEqual(t.log.errors, []); await t.close();
   },
   async 'dials rerun the world without errors'(b, size) {
     const t = await open(b, size), { page } = t;

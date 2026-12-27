@@ -1,7 +1,7 @@
 /* Every sentence that depends on a law or a result. Plain words, short lines. */
 (function (root) {
   'use strict';
-  const m = (x) => `${x < 10 ? x.toFixed(1) : Math.round(x)} m`;
+  const m = (x) => `${x < 10 ? x.toFixed(1) : Math.round(x)}\u00a0m`; // the number and its unit stay on one line
   const span = (days) => days >= 1 ? `${days.toFixed(1)} days` : days * 24 >= 1.5 ? `${Math.round(days * 24)} hours` : days * 1440 >= 1.5 ? `${Math.round(days * 1440)} minutes` : 'about a minute';
 
   // Who thought so before. Each line has a source in CREDITS-product.md.
@@ -61,14 +61,14 @@
     },
     jump(law, r) {
       return r.outcome === 'kept' ? ['You land where you left', 'You were moving with the ground, and you still are in the air.']
-        : [`You land ${Math.round(-r.shift)} m to the west`, `In your universe, you lose the motion you shared with the ground. It slid away for ${r.seconds.toFixed(1)} seconds.`];
+        : [`You land ${m(-r.shift)} to the west`, `In your universe, you lose the motion you shared with the ground. It slid away for ${r.seconds.toFixed(1)} seconds.`];
     },
     feather(law, r) {
       return r.outcome === 'kept' ? ['They land together', 'That is what the astronauts saw. Weight adds the same speed to both.']
         : [`The hammer wins by ${r.gap.toFixed(1)} seconds`, 'In your universe, heavy things fall faster. On Apollo 15, both hit the ground together.'];
     },
     hammer(law, r) {
-      if (r.outcome === 'kept') return [`It lands ${Math.round(r.far)} m out, in the wedge`, 'Once it is let go, nothing bends its path to the side.'];
+      if (r.outcome === 'kept') return [`It lands ${m(r.far)} out, in the wedge`, 'Once it is let go, nothing bends its path to the side.'];
       if (r.kind === 'circles') return ['The hammer comes back around', `In your universe, motion keeps its curve. It never gets more than ${m(r.farthest)} from the thrower.`];
       return ['The hammer flies out sideways', `In your universe, circling things fly outward. It lands ${Math.round(r.off)}\u00b0 off the middle, and the wedge ends at 17\u00b0.`];
     },

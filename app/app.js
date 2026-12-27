@@ -266,7 +266,7 @@
   /* ---------- 4. worlds ---------- */
   function enterWorlds(first) {
     const tabs = document.querySelector('.worlds');
-    for (const b of tabs.children) b.hidden = !S.worlds.includes(b.dataset.world);
+    for (const b of tabs.children) { b.hidden = !S.worlds.includes(b.dataset.world); if (b.dataset.world === 'basketball') b.textContent = S.worlds.length > 4 ? 'Shot' : 'Basketball'; } // five tabs need short names
     for (const w of S.worlds) tabs.append(tabs.querySelector(`[data-world="${w}"]`));
     for (const b of document.querySelectorAll('.world')) b.dataset.result = 'wait';
     openWorld(first, true);
@@ -278,6 +278,7 @@
     for (const b of document.querySelectorAll('.world')) {
       const on = b.dataset.world === world;
       b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+      if (on) b.parentElement.scrollLeft = b.offsetLeft - 40;
     }
     buildDials(world);
     const left = toSee();
