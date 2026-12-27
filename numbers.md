@@ -4,7 +4,9 @@ Every number quoted about Newton comes from here.
 
 **All drawings scored below are simulated.** A program picks a law, draws its table drop, then shakes the line and mistimes the taps the way hands do. No people have been tested yet.
 
-## Reading a drawing: held-out tests
+## Naming the law: held-out tests
+This is the first network, which names one of 12 laws. Version 3 still uses it, unchanged.
+
 3,000 drawings in each test, 250 for each of 12 laws. The network was frozen at git tag `network-frozen` before these were opened, and each was scored once. Reproduce: `node tests/score.js final pen` (or `normal`, `shaky`), about a minute each. Raw results: tests/results/.
 
 | | Real pen wobble | Normal hand | Very shaky hand |
@@ -33,18 +35,79 @@ Fair side by side: "96.6% against 86.9% and 68.3%". All three are forced to give
 
 **Lines that follow no law:** 598 of 600 turned away (99.7%): real squiggles, zigzags and circles stretched from table to floor, plus swerves we made. Older method: 562 of 600.
 
-**Known weak spot:** a curve 1 m wide with evenly spaced flashes was taken as our universe 81 times in 100 (older method: 77). At that width, even spacing is within a tap's error of the real thing.
+**Known weak spot:** a curve 1 m wide with evenly spaced flashes looks almost like our universe. Version 2 took it as ours 81 times in 100. On a new practice check of 300 such drawings, version 2 did so 202 times and version 3 never did: it asked "Which ball is yours?" 247 times. This check was made after the final test and is not part of it.
 
-## The network
-| | |
+## Version 3: ideas between the named laws
+Version 2 picks one of 12 laws. The reader recovers the motion itself. The tests and pass marks were written before it was trained (tests/plan/version-3.md) and opened once, at git tag `reader-frozen`. While building we compared readers only on six other motions (`dev` in tests/curves.js).
+
+3,000 simulated drawings from six kinds of motion it never trained on. Average gap between the true and the recovered share of the way, in percentage points; smaller is better. `node tests/curves.js final unfamiliar` (and `named`)
+
+| Method | Sideways | Falling | Both | On the 12 named laws |
+|---|---|---|---|---|
+| **The reader** | 3.1 | 3.5 | **3.3** | 1.5 |
+| Version 2 (nearest of 12 laws) | 4.7 | 5.2 | 4.9 | 1.5 |
+| Smooth curve through the flashes | 4.5 | 4.2 | 4.4 | 4.1 |
+| Least squares | 5.3 | 4.4 | 4.8 | 4.6 |
+
+The reader's error is 25% lower than the best of the other three (pass mark: 15%). On the 12 named laws it only ties version 2.
+
+| Kind of motion | Reader | Version 2 | Smooth curve | Least squares |
+|---|---|---|---|---|
+| Loses speed steadily down to a share | 2.6 | 4.2 | 4.4 | 3.4 |
+| Keeps its speed, then drops to a share | 3.0 | 4.8 | 4.6 | 4.0 |
+| Gains speed, then loses it | 3.2 | 4.2 | 4.3 | 4.6 |
+| Falls faster, then levels off | 3.0 | 4.8 | 4.2 | 4.9 |
+| Starts falling with some speed | 3.3 | 5.9 | 4.2 | 4.8 |
+| Falls in two stages | 4.6 | 5.7 | 4.6 | 7.2 |
+
+It does not win everywhere: on a fall in two stages it is no better than a smooth curve through the flashes.
+
+**Are its bands honest?** The 80% band held the truth 79.0% of the time on unfamiliar motions and 85.9% on named laws (pass mark: 75% to 90%). Version 2's bands were never meant for this.
+
+**Does it claim too much?** Drawings clearly unlike our universe but called ours: 81 of 2,780, against 530 for version 2 (pass mark: at most a third). Most of that gain comes from asking, not from knowing better: it asked "Which ball is yours?" with ours as one choice 876 times, version 2 did 448 times.
+
+**All four pass marks were met.** The fourth: first choice on named laws no more than 1 point below version 2. The biggest drop was 0.2 points.
+
+**Something we noticed afterwards.** 3,000 of the 6,000 pen strokes in this test had also been used on practice drawings while we set the reader's cut-offs (never in training). So we scored the same test again with only the 3,000 unused strokes. The reader's error was 24% lower than the best rival's, its band held 79.0% (unfamiliar) and 85.6% (named), and it called 111 of 2,780 ours by mistake, against 549. Same verdict.
+
+### Naming laws, on new drawings
+`node tests/names.js final pen` (also normal, shaky, ours, nothing). v2 is version 2, v3 is version 3.
+
+| | Real pen wobble: v2 | v3 | Normal hand: v2 | v3 | Very shaky: v2 | v3 | Our law only: v2 | v3 |
+|---|---|---|---|---|---|---|---|---|
+| First choice right | 97.2% (2,915) | 97.1% (2,913) | 98.7% (2,960) | 98.7% (2,960) | 86.9% (2,608) | 86.7% (2,602) | 94.5% (567) | 94.0% (564) |
+| Names one law outright | 91.3% (2,739) | 89.3% (2,679) | 96.0% (2,879) | 93.7% (2,810) | 70.7% (2,121) | 70.9% (2,127) | 88.7% (532) | 62.8% (377) |
+| Right when it names one | 98.8% | 99.0% | 99.6% | 99.7% | 94.5% | 92.9% | 98.3% | 96.8% |
+| Asks which of two | 173 | 245 | 119 | 188 | 552 | 624 | 64 | 221 |
+| Says it can't tell | 88 | 76 | 2 | 2 | 327 | 249 | 4 | 2 |
+
+**The cost of being harder to fool:** someone who draws our universe correctly is asked "Which ball is yours?" more often (221 of 600, against 64).
+
+Scribbles that follow no law, turned away: 596 of 600.
+
+### One more line
+3,000 simulated people. `node tests/second.js final`
+
+| Average miss, in cm, at guessing lines for set-ups not yet seen | |
 |---|---|
-| Training drawings | 3.94 million simulated, each seen about 54 times |
-| Real pen strokes used for wobble in training | 77,000 |
-| Adjustable numbers | 121,621, in 4 layers (78 inputs, 256, 256, 128, 21 outputs) |
-| Size in the browser | 170 KB |
-| Training time | 14 minutes on 4 CPU cores, no graphics card |
-| Time to read a drawing | about 4 ms on the same machine (not a phone) |
-| Universes shown while drawing | 400, checked 10 times a second |
+| After one line | 8.7 |
+| After a second line for a ball half as fast | 5.7 |
+| After a second line from a table twice as high | 11.3 |
+| **After a second line for a ball twice as fast** | **2.6** |
+| When Newton picks the set-up itself | 2.6 |
+
+Letting it choose had to beat the best fixed choice by 5% to ship. It didn't (2.64 cm against 2.65), so Newton always asks for the fast ball and we claim nothing for choosing. Before the second line, its guess was off by 8.7 cm and version 2's by 9.2 cm, so on the first guess the two are close.
+
+## The two networks
+| | Names a law | Recovers the motion (the reader) |
+|---|---|---|
+| Training drawings, all simulated | 3.94 million, each seen about 54 times | 9 million, each seen about 17 times |
+| Adjustable numbers | 121,621, in 4 layers | 256,281, in 3 shared layers and an output |
+| Size in the browser | 170 KB | 354 KB |
+| Training time, 4 CPU cores, no graphics card | 14 minutes | 20 minutes |
+| Real pen strokes used for wobble in training | 77,000 | the same 77,000 |
+
+Universes shown while drawing: 400, checked 10 times a second (first network). Universes run beside yours: 20, sampled from the reader.
 
 ## The second look
 40,000 simulated learners, 35,040 with at least one hidden wrong idea. `node tests/questions.js final`
@@ -68,7 +131,7 @@ Answers read as meant, 1,000 simulated for each of 7 kinds of answer: 99.2% to 1
 | Moon under our law | one lap in 27.45 days (real: 27.3) |
 | Moon when motion runs out and weight adds speed | hits Earth after 4.8 days |
 | Moon when motion ends and weight only sets a speed | hangs still (2 laws) |
-| Cartoon Cliff sample | shot dies 0.9 m out; cars stop after 2.7 m and 5.4 m; Moon hits Earth in 4.8 days |
+| Cartoon Cliff sample, as the app reads it | shot dies 0.8 m out; cars stop after 2.5 m and 5.1 m; Moon hits Earth in 4.8 days; 15 of 20 other universes that fit the line end the same way |
 | Jump at the equator if you lose the ground's motion | you land 282 m to the west after a 0.45 m hop (0.6 s, ground at 465 m/s) |
 | Hammer and feather, dropped 1.6 m on the Moon, our law | both land after 1.4 s |
 | Same, if a ball 16 times heavier falls twice as far in the same time | the hammer wins by 0.6 s, and the Moon hits Earth in 6 minutes |
@@ -78,10 +141,10 @@ Answers read as meant, 1,000 simulated for each of 7 kinds of answer: 99.2% to 1
 ## The app
 | Number | Value |
 |---|---|
-| Automated checks on the engine, network and questions | 58, all pass |
-| Automated walks through the page in a real browser (Chromium) | 44, all pass: 18 scenarios, each on a laptop and a phone size, two of them on six sizes |
-| Time to read one drawing | about 4 ms on our test computer |
-| Size of the whole app page | 1.2 MB, about 430 KB compressed. The network is 170 KB of that before compression |
+| Automated checks on the engine, networks, questions and class codes | 80, all pass |
+| Automated walks through the page in a real browser (Chromium) | 54, all pass: 23 scenarios, each on a laptop and a phone size, two of them on six sizes |
+| Time to read one drawing, both networks | about 6 ms on our test computer (not a phone) |
+| Size of the whole app page | 1.6 MB, about 710 KB compressed. The second network and the 3D (about 470 KB compressed) load after the page is ready to draw on |
 | Network requests after load | 0 |
 
 ## What went wrong while building
@@ -93,3 +156,7 @@ Answers read as meant, 1,000 simulated for each of 7 kinds of answer: 99.2% to 1
 6. **The app said a motionless Moon was in orbit.** Under two laws the Moon stops and barely falls. The check only asked whether it stayed the right distance from Earth. It now also needs a full lap.
 7. **A perfect drawing could hide a wrong idea.** Someone could draw the table drop right, believe heavy things fall faster, and be told they had won. That led to the second look and three new worlds.
 8. **Choosing questions cleverly helped less than we hoped.** Against chance it wins clearly. Against the best fixed order it's nearly a tie.
+9. **Everybody's idea was forced into one of 12 laws.** On motions with no name, version 2 was less accurate than a smooth curve through three taps (4.9 points against 4.4). That is why there is a second network.
+10. **The reader's first bands were too wide on laws it knew.** They held the truth 92% of the time on practice drawings when they should hold it about 80%. We now narrow them when a drawing looks like a named law.
+11. **Choosing the second line didn't help either.** Newton picked the fast ball 2,643 times in 3,000 anyway. We dropped the choice.
+12. **It doubts some people who are right.** Being harder to fool means more questions for someone who drew our universe correctly. We kept it, because a question costs one tap and a false win ends the lesson.

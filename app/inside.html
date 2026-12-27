@@ -66,21 +66,22 @@
     <h3>Tested on six kinds of motion it never trained on</h3>
     <table class="numbers">
       <caption>Average miss, in percent of the way, on <b data-n="curve.n">3,000</b> simulated drawings. Smaller is better.</caption>
-      <thead><tr><th scope="col">Method</th><th scope="col">Sideways</th><th scope="col">Falling</th><th scope="col">Both</th></tr></thead>
+      <thead><tr><th scope="col">Method</th><th scope="col">Both</th><th scope="col">Sideways</th><th scope="col">Falling</th></tr></thead>
       <tbody>
-        <tr><th scope="row">The reader</th><td data-n="curve.reader.side"></td><td data-n="curve.reader.fall"></td><td data-n="curve.reader.both"></td></tr>
-        <tr><th scope="row">Smooth curve through your flashes</th><td data-n="curve.straight.side"></td><td data-n="curve.straight.fall"></td><td data-n="curve.straight.both"></td></tr>
-        <tr><th scope="row">Least squares</th><td data-n="curve.least.side"></td><td data-n="curve.least.fall"></td><td data-n="curve.least.both"></td></tr>
-        <tr><th scope="row">Nearest of the 12 laws</th><td data-n="curve.v2.side"></td><td data-n="curve.v2.fall"></td><td data-n="curve.v2.both"></td></tr>
+        <tr><th scope="row">The reader</th><td data-n="curve.reader.both">3.3</td><td data-n="curve.reader.side">3.1</td><td data-n="curve.reader.fall">3.5</td></tr>
+        <tr><th scope="row">Smooth curve through your flashes</th><td data-n="curve.straight.both">4.4</td><td data-n="curve.straight.side">4.5</td><td data-n="curve.straight.fall">4.2</td></tr>
+        <tr><th scope="row">Least squares</th><td data-n="curve.least.both">4.8</td><td data-n="curve.least.side">5.3</td><td data-n="curve.least.fall">4.4</td></tr>
+        <tr><th scope="row">Nearest of the 12 laws</th><td data-n="curve.v2.both">4.9</td><td data-n="curve.v2.side">4.7</td><td data-n="curve.v2.fall">5.2</td></tr>
       </tbody>
     </table>
-    <p>Its 80% band held the truth <b data-n="curve.band"></b> of the time. We wrote down these tests and what would count as passing before we trained it.</p>
+    <p>Its 80% band held the truth <b data-n="curve.band">79%</b> of the time. We wrote down these tests and what would count as passing before we trained it. It doesn&rsquo;t win everywhere: on a fall in two stages it did no better than a smooth curve.</p>
+    <p>It is also harder to fool. Shown motions clearly unlike ours, the first network alone called <b data-n="fool.v2">530</b> of <b data-n="fool.n">2,780</b> of them our universe. With the reader checking, that fell to <b data-n="fool.reader">81</b>. The price: it asks &ldquo;Which ball is yours?&rdquo; more often, even when you drew our universe right.</p>
   </section>
 
   <section>
     <h2>One more line</h2>
     <p>A single line can&rsquo;t show what speed does. Does a push last a set time, or a set distance? So Newton can guess your next line, for a ball twice as fast, before you draw it. Then it compares.</p>
-    <p>Across <b data-n="second.n"></b> simulated people, its guess at set-ups it hadn&rsquo;t seen was off by <b data-n="second.before"></b>&nbsp;cm on average after one line and <b data-n="second.after"></b>&nbsp;cm after two. We also let it choose which second line to ask for. That did no better than always asking for the fast ball, so it always asks for the fast ball.</p>
+    <p>Across <b data-n="second.n">3,000</b> simulated people, its guess at set-ups it hadn&rsquo;t seen was off by <b data-n="second.before">8.7</b>&nbsp;cm on average after one line and <b data-n="second.after">2.6</b>&nbsp;cm after two. We also let it choose which second line to ask for. That did no better than always asking for the fast ball, so it always asks for the fast ball.</p>
   </section>
 
   <section class="results" aria-labelledby="resultsHead">
@@ -109,7 +110,7 @@
   <section>
     <h2>How it was trained</h2>
     <p>From nothing. No pretrained model and no outside service. The physics engine made <b data-n="train">3.9</b> million drawings of balls under random laws. We bent, shook and mistimed each one the way hands do. Most of the wobble came from real pens: strokes that <b data-n="pens">77,000</b> drawings of a &ldquo;line&rdquo; left in Google&rsquo;s open Quick, Draw! collection. The strokes in the test were kept out of training.</p>
-    <p>The network that names laws has <b data-n="weights">121,621</b> adjustable numbers. It takes in 32 points on your line, its length and up to three flashes. The reader has <b data-n="reader.weights"></b>. It learned from <b data-n="reader.train"></b> million more drawings, about a quarter of them motions bent out of shape on purpose, so that it wouldn&rsquo;t force every idea into a law. Besides the motion itself, it gives a whole range of rules that could have made your line. That is how Newton can run 20 universes that could be yours. Both networks run in your browser, and your drawing never leaves your device.</p>
+    <p>The network that names laws has <b data-n="weights">121,621</b> adjustable numbers. It takes in 32 points on your line, its length and up to three flashes. The reader has <b data-n="reader.weights">256,281</b>. It learned from <b data-n="reader.train">9</b> million more drawings, about a quarter of them motions bent out of shape on purpose, so that it wouldn&rsquo;t force every idea into a law. Besides the motion itself, it gives a whole range of rules that could have made your line. That is how Newton can run 20 universes that could be yours. Both networks run in your browser, and your drawing never leaves your device.</p>
   </section>
 
   <section>
@@ -120,7 +121,7 @@
 
   <section>
     <h2>What we don&rsquo;t know yet</h2>
-    <p>Every score on this page comes from simulated drawings. We haven&rsquo;t yet measured how well Newton reads real people, or how much they learn. Very shaky lines are still hard, and there the network is a little surer than it should be. A wide curve with evenly spaced flashes looks almost the same as our universe, so Newton usually takes it as ours.</p>
+    <p>Every score on this page comes from simulated drawings. We haven&rsquo;t yet measured how well Newton reads real people, or how much they learn. Very shaky lines are still hard, and there the network is a little surer than it should be. A wide curve with evenly spaced flashes looks almost the same as our universe, so Newton has to ask which one you meant.</p>
   </section>
 
   <section>

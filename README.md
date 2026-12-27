@@ -23,7 +23,18 @@ Everything runs in your browser. Your drawing never leaves your device.
 `app/inside.html` shows both networks reading live. `app/class.html` is for teachers: paste the class's codes and get a map of what everyone believes, the world to run first, and who to pair up. It has a made-up class to try. No accounts, no names, no server.
 
 ## Results
-RESULTS
+All drawings here are simulated, with wobble from real pen strokes. No people have been tested yet. We wrote down the tests and pass marks before training the reader ([the plan](tests/plan/version-3.md)), and opened each final test once.
+
+| Question | Newton | Compared with |
+|---|---|---|
+| Naming one of 12 laws, first choice right | 96.6% | 86.9% our older method, 68.3% closest picture |
+| Recovering six kinds of motion it never trained on, average miss | 3.3 points | 4.4 smooth curve, 4.8 least squares, 4.9 nearest of 12 laws |
+| How often its 80% band held the truth on those motions | 79% | 75% to 90% was the target |
+| Calling a clearly different universe "ours" | 81 of 2,780 | 530 with the first network alone |
+| Guessing lines it hasn't seen, after one line and after two | 8.7 cm, 2.6 cm | |
+| Finding a hidden wrong idea with two questions | 94.7% | 86.0% random questions, 94.7% best fixed order |
+
+What didn't work: letting Newton choose the second line was no better than always asking for the fast ball. And because it is harder to fool, it also asks "Which ball is yours?" of more people who drew our universe correctly (221 of 600, against 64). Everything, weak spots included: [numbers.md](numbers.md).
 
 ## Run and check it
 ```

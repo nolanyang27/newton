@@ -248,8 +248,11 @@ const tests = {
   async 'a rule between the 12 names is run as it was drawn'(b, size) {
     const t = await open(b, size), { page } = t; // sideways speed falls to half, all at the same rate
     const run = Array.from({ length: 81 }, (_, i) => { const s = i / 80; return { t: 0.4 * s, x: 0.9 * (s - 0.25 * s * s) / 0.75, y: 0.784 * (1 - s * s) }; });
-    await t.pen(run); await t.until('flash'); for (const k of [0.1, 0.2, 0.3]) await t.tap(WL.at(run, k)); await page.click('#find'); if (await t.step() === 'pair') await page.click('#pairA'); await t.until('law'); await page.waitForTimeout(1500); await t.snap('n-between');
-    assert.match(await page.textContent('#gaugeSideText'), /left at the floor\. Ours:\s100%/); assert.match(await page.textContent('#gaugeFallText'), /Ours:\s25%/);
+    await t.pen(run); await t.until('flash'); for (const k of [0.1, 0.2, 0.3]) await t.tap(WL.at(run, k)); await page.click('#find'); await page.waitForFunction(() => ['pair', 'law'].includes(document.body.dataset.step));
+    if (await t.step() === 'pair') { await t.snap('n-pair'); await page.click('#pairA'); await t.until('law'); if (await t.heading() === 'Our Universe') { await page.click('#misread'); await t.until('flash'); await page.click('#find'); } } // ours isn't what they meant
+    await t.until('law'); await page.waitForTimeout(1500); await t.snap('n-between');
+    assert.notEqual(await t.heading(), 'Our Universe');
+    const said = await page.textContent('#gaugeSideText'), [, lo, hi = lo] = said.match(/^(\d+)(?: to (\d+))?% of its speed left at the floor\. Ours:\s100%/); assert.ok(lo > 25 && hi < 85, `${said} Drawn with 50%.`); assert.match(await page.textContent('#gaugeFallText'), /Ours:\s25%/);
     await page.click('#live'); if (await t.step() === 'worlds') { await t.result('basketball'); assert.match(await page.textContent('#key'), /Thin lines also fit/); await t.snap('n-ball'); }
     assert.deepEqual(t.log.errors, []); await t.close();
   },

@@ -165,6 +165,8 @@
     S.shares[i] = Math.min(hi, Math.max(lo, share));
   }
 
+  /** Once they've picked a law, only the universes with that name still fit. */
+  const poolOf = (pool, law) => pool && pool.filter((l) => Reader.nameOf(l) === Reader.nameOf(law));
   function find() {
     if (S.step !== 'flash' || S.shares.length < 3) return;
     const drawing = { stroke: S.line, flashes: beads() }, first = Net.infer(drawing);
@@ -177,6 +179,10 @@
     if (read.status === 'law' && S.rejected.has(read.law.id)) { // don't insist on a law they turned down
       const id = read.law.id, other = read.top.find((p) => p.id !== id && !S.rejected.has(p.id) && close(p));
       if (other) { read.status = 'pair'; read.pair = [{ id, law: read.law, v: read.v }, other]; }
+    }
+    else if (read.status === 'pair') { // they turned one of the two down already: it's the other one
+      const left = read.pair.filter((p) => !S.rejected.has(p.law.id));
+      if (left.length === 1) { read.status = 'law'; read.law = left[0].law; read.v = left[0].v ?? left[0].law.speed; read.picked = true; read.pool = poolOf(read.pool, read.law); }
     }
     S.read = read;
     if (read.status === 'law') return accept(read.law, read.v, read);
@@ -692,7 +698,7 @@
     else if (b.dataset.answer) answer(b);
   });
   $('find').onclick = find;
-  const pick = (i) => { if (S.step !== 'pair') return; const p = S.read.pair[i], id = Reader.nameOf(p.law); accept(p.law, p.v, { exact: true, picked: true, pool: S.read.pool && S.read.pool.filter((l) => Reader.nameOf(l) === id) }); };
+  const pick = (i) => { if (S.step !== 'pair') return; const p = S.read.pair[i]; accept(p.law, p.v, { exact: true, picked: true, pool: poolOf(S.read.pool, p.law) }); };
   $('pairA').onclick = () => pick(0);
   $('pairB').onclick = () => pick(1);
   $('moveFlashes').onclick = () => { S.active = -1; flashChanged(); go('flash'); };
