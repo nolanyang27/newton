@@ -26,7 +26,7 @@
     law: null, v: 0, read: null, look: null, pool: null, fans: {}, more: null, tested: null, drawn: false, attempts: [], rejected: new Set(), won: false, breaking: false, calls: {}, called: {},
     answers: {}, probe: null, odds: null, oddsAt: -1, worlds: BASE, tour: 3,
     world: 'basketball', results: {}, seen: new Set(), shown: null, dial: null, settled: false,
-    since: 0, floodAt: -9, floodFrom: EDGE, check: false, exact: true, broke: false, firstAnswers: {}, tag: Math.floor(Math.random() * 256),
+    since: 0, floodAt: -9, floodFrom: EDGE, check: false, exact: true, broke: false, firstAnswers: {}, tag: Math.floor(Math.random() * 4096),
   });
   let S = fresh(), clock = 0, inset = {}, calm = calmQuery.matches;
   const ours = WL.makeLaw('keep', 'accel');
@@ -110,7 +110,7 @@
       if (c.problem !== 'floor') S.ink = [];
       return;
     }
-    S.line = WL.cleanStroke(S.ink);
+    S.line = WL.cleanStroke(S.ink); S.borrowed = false;
     startFlash();
   }
 
@@ -120,7 +120,7 @@
     text('drawHint', '');
     S.sample.done = () => {
       S.line = points(run);
-      S.sample = null;
+      S.sample = null; S.borrowed = true;
       let from = 0;
       S.shares = [0.1, 0.2, 0.3].map((t) => (from = WL.nearestShare(S.line, WL.at(run, t), from)));
       startFlash(true);
@@ -167,9 +167,17 @@
 
   function find() {
     if (S.step !== 'flash' || S.shares.length < 3) return;
-    const drawing = { stroke: S.line, flashes: beads() }, read = Reader.settle(Net.infer(drawing), Reader.read(drawing));
-    const [a, b] = read.top, close = (p) => p && p.pathOff < WL.TUNE.maxPath && p.flashOff < WL.TUNE.maxFlash;
-    if (read.status === 'law' && S.rejected.has(a.id) && close(b)) { read.status = 'pair'; read.pair = [a, b]; } // don't insist on a law they turned down
+    const drawing = { stroke: S.line, flashes: beads() }, first = Net.infer(drawing);
+    if (!window.WLReaderWeights && !S.gaveUp) { // the reader is still loading: wait for it, but not for long
+      const line = S.line; S.waited = (S.waited || 0) + 1; S.gaveUp = S.waited > 30;
+      return setTimeout(() => { if (S.step === 'flash' && S.line === line) find(); }, 100);
+    }
+    const read = window.WLReaderWeights ? Reader.settle(first, Reader.read(drawing)) : { ...first, exact: true };
+    const close = (p) => p && p.pathOff < WL.TUNE.maxPath && p.flashOff < WL.TUNE.maxFlash;
+    if (read.status === 'law' && S.rejected.has(read.law.id)) { // don't insist on a law they turned down
+      const id = read.law.id, other = read.top.find((p) => p.id !== id && !S.rejected.has(p.id) && close(p));
+      if (other) { read.status = 'pair'; read.pair = [{ id, law: read.law, v: read.v }, other]; }
+    }
     S.read = read;
     if (read.status === 'law') return accept(read.law, read.v, read);
     if (read.status === 'pair') {
@@ -190,8 +198,8 @@
     if (S.step !== 'flash' && S.step !== 'pair') return;
     S.drawn = true; S.breaking = false; S.probe = null;
     setLaw(law, v, S.line[S.line.length - 1]);
-    S.look = S.read.look; S.pool = read && read.pool; S.exact = !read || read.exact;
-    S.attempts.push({ stroke: S.line, flashes: beads(), law, lawId: law.id, kept: kept().length, of: S.worlds.length, v });
+    S.look = S.read.look; S.pool = read && read.pool; S.exact = !read || read.exact; S.picked = Boolean(read && read.picked);
+    S.attempts.push({ borrowed: S.borrowed, stroke: S.line, flashes: beads(), law, lawId: law.id, kept: kept().length, of: S.worlds.length, v });
     showLaw();
   }
   function showLaw() {
@@ -205,10 +213,8 @@
     $('lawSay').hidden = !more && !l.rule;
     text('lawSay', l.rule ? 'Everything else works the way it does here.' : 'So far, so good. But one falling ball can\u2019t show everything you believe.');
     text('live', more ? 'Keep going' : 'Live in it');
-    text('lawCompany', W.COMPANY[l.id] || '');
-    $('lawCompany').hidden = S.breaking || !W.COMPANY[l.id];
-    text('lawNote', S.breaking ? 'One rule switched' : l.rule ? 'Your answer means you live in' : S.drawn && !S.exact ? 'Between my 12 laws, closest to' : 'You drew');
-    $('testMore').hidden = !S.drawn || Boolean(l.rule) || l.id === OURS || Boolean(S.more);
+    text('lawNote', S.breaking ? 'One rule switched' : l.rule ? 'Your answer means you live in' : !S.drawn ? 'You switched to' : !S.exact ? 'Closest of my 12 laws' : l.id === OURS && !S.picked ? 'Your line fits' : 'You drew');
+    $('testMore').hidden = !S.drawn || Boolean(l.rule) || l.id === OURS || Boolean(S.more) || !S.look;
     $('misread').hidden = $('live').hidden = S.breaking; $('guess').hidden = !S.breaking;
     go('law');
   }
@@ -216,7 +222,7 @@
   /** Two numbers that tell every universe apart, with how sure Newton is. The hollow mark is ours. */
   function showGauges() {
     if (S.law.rule) return;
-    const c = Reader.numbers(S.law), look = S.drawn && S.look;
+    const c = Reader.numbers(S.law), look = S.drawn && !S.picked && S.look; // once they pick a ball, their word settles it
     for (const [id, you, band, real, top] of [['Side', c.kept, look && c.kept > 0 && look.kept, 1, 2], ['Fall', c.half, look && look.fall[Reader.HALF], 0.25, 1]]) {
       const lo = band ? Math.min(band[0], you) : you, hi = band ? Math.max(band[2], you) : you, at = (v) => `${100 * Math.min(1, v / top)}%`, box = $(`gauge${id}`);
       box.style.setProperty('--lo', at(lo)); box.style.setProperty('--hi', at(hi)); box.style.setProperty('--you', at(you)); box.style.setProperty('--real', at(real));
@@ -319,7 +325,7 @@
     $('outcome').removeAttribute('data-result');
     if (!S.dial) say(W.START[S.world]);
   }
-  function say([ask, line]) { text('sure', ''); text('outAsk', ask); text('outSay', line); }
+  function say([ask, line]) { text('sure', ''); text('key', `Red is your universe. Hollow is ours.${fan(S.world) && fan(S.world).runs ? ' Thin lines also fit your drawing.' : ''}`); text('outAsk', ask); text('outSay', line); }
   function settle() {
     if (S.settled) return;
     S.settled = true;
@@ -330,7 +336,7 @@
     let [ask, line] = W.RESULT[S.world](S.law, r);
     if (!S.drawn) line = line.replace('In your universe', 'In this universe'); // a switched rule isn't their idea
     const said = S.calls[S.world];
-    if (said) { const ok = W.callOf(S.world, r) === said; S.called[S.world] = ok; line = `${W.CALL[S.world].said(said)}${ok ? ', and you were right' : ''}. ${line}`; }
+    if (said) { const ok = W.callOf(S.world, r) === said; S.called[S.world] = ok; line = `${W.CALL[S.world].said(said)}${ok ? ', and you were right.' : '. That\u2019s not what happened.'} ${line}`; }
     say([ask, line]);
     text('sure', agree());
   }
@@ -346,7 +352,7 @@
   }
   function agree() {
     const f = fan(S.world);
-    return f ? `I ran ${f.of} universes that could be yours${f.runs ? ', the thin lines' : ''}. ${f.same === f.of ? 'They all end' : `${f.same} end`}${f.same === 1 ? 's' : ''} this way.` : '';
+    return f && f.same < f.of ? `I also ran ${f.of} other universes that fit your line. ${f.same || 'None'} end${f.same === 1 ? 's' : ''} this way.` : ''; // silent when they agree
   }
 
   const DIALS = {
@@ -405,6 +411,7 @@
     text('changeAsk', right ? 'This one keeps every world' : `Kept ${n} of ${S.worlds.length} worlds`);
     text('changeName', WL.NAMES[S.law.id]);
     text('changeSay', S.won ? 'One switched rule is enough to break it. Pick another and live in it.' : right ? (unsettled() ? 'You found it by switching rules. Can you answer the question under it?' : 'You found it by switching rules. Can you draw how a ball falls under it?') : hint(S.law));
+    text('changeCompany', S.won || right ? '' : W.COMPANY[S.law.id] || '');
     text('changeDraw', S.won ? 'Back to our universe' : (right || rule) && unsettled() ? 'Answer it again' : right ? 'Now draw it' : 'Draw a new line');
     text('tally', 'Or switch a rule and watch the drop:');
     text('changeCode', classCode()); $('changeCodeBox').hidden = !classCode();
@@ -503,7 +510,7 @@
     if (q.mode === 'test') {
       q.real = WL.tableDrop(ours, q.v, 80, q); q.kind = W.farther(q.line[q.line.length - 1].x / (q.v * FALL));
       S.tested = q.kind; const [ask, line] = W.MORE.test[q.kind];
-      text('moreAsk', ask); text('moreSay', line); text('moreGo', 'See how far you came');
+      text('moreAsk', ask); text('moreSay', line); text('moreGo', 'Finish');
     } else {
       const miss = Reader.gap(q.guess, q.line), drawing = { stroke: S.line, flashes: lastDraw().flashes, second: { setup: q.set, stroke: q.line } }, look = Reader.read(drawing);
       const now = Reader.settle({ status: 'law', law: q.law, v: q.v, top: [{ id: q.law.id, p: 1 }] }, look, { keep: q.law.id });
@@ -534,18 +541,19 @@
   function startMoreAgain() { const w = W.MORE[S.more.mode]; text('moreAsk', w.ask); text('moreSay', w.say); text('moreHint', ''); $('moreGo').hidden = true; text('moreAgain', 'Back to my law'); }
 
   /* ---------- 7. first idea and last idea ---------- */
+  const ownLines = () => S.attempts.filter((a) => !a.scene && !a.borrowed); // a sample button is not somebody's idea
   function classCode() {
-    const line = S.attempts.filter((a) => !a.scene), n = (a) => Reader.numbers(a.law);
+    const line = ownLines(), n = (a) => Reader.numbers(a.law);
     const first = line[0], last = line[line.length - 1];
     if (!first) return '';
     return window.WLCode.write({ first: first.lawId, ...n(first), last: last.lawId, hidden: S.firstAnswers, won: S.won, test: S.tested === 'right', called: Object.values(S.called).filter(Boolean).length, tag: S.tag });
   }
   function showEnd() {
-    const line = S.attempts.filter((a) => !a.scene), first = line[0], last = line[line.length - 1], one = first === last;
+    const line = ownLines(), first = line[0], last = line[line.length - 1], one = first === last;
     text('endAsk', one ? 'You had it from the start' : 'You changed your universe');
     const calls = Object.values(S.called), right = calls.filter(Boolean).length;
     text('endSay', `${calls.length ? `You called ${right} of ${calls.length} ${calls.length === 1 ? 'world' : 'worlds'} right before you saw ${calls.length === 1 ? 'it' : 'them'}. ` : ''}${W.MORE.end[S.tested] || ''}`);
-    text('endCode', classCode());
+    text('endCode', classCode()); document.querySelector('.compare').open = false; $('why').value = '';
     $('endFirst').hidden = one;
     text('endFirstName', one ? '' : `First idea: ${WL.NAMES[first.lawId]}`); text('endLastName', one ? WL.NAMES[last.lawId] : `Now: ${WL.NAMES[last.lawId]}`);
     text('endMain', S.attempts.length === 1 && !S.broke ? 'Now break it' : 'Start over'); text('endOther', 'Try another law');
@@ -684,7 +692,7 @@
     else if (b.dataset.answer) answer(b);
   });
   $('find').onclick = find;
-  const pick = (i) => { if (S.step !== 'pair') return; const p = S.read.pair[i], id = Reader.nameOf(p.law); accept(p.law, p.v, { exact: true, pool: S.read.pool.filter((l) => Reader.nameOf(l) === id) }); };
+  const pick = (i) => { if (S.step !== 'pair') return; const p = S.read.pair[i], id = Reader.nameOf(p.law); accept(p.law, p.v, { exact: true, picked: true, pool: S.read.pool && S.read.pool.filter((l) => Reader.nameOf(l) === id) }); };
   $('pairA').onclick = () => pick(0);
   $('pairB').onclick = () => pick(1);
   $('moveFlashes').onclick = () => { S.active = -1; flashChanged(); go('flash'); };
@@ -827,13 +835,11 @@
     scene.render(picture());
     requestAnimationFrame(frame);
   }
-  /* The 3D worlds are the biggest file, so they load after the page is ready, and never while someone is drawing. */
-  function load3D() {
-    if (S.inking || S.sample || dragging) return setTimeout(load3D, 700);
-    const tag = document.createElement('script');
-    tag.src = 'world3d.js'; document.body.append(tag);
-  }
-  window.addEventListener('load', () => setTimeout(load3D, 600));
+  /* Two big files wait until the page is ready to use: the reader's numbers, needed after the first line,
+     then the 3D worlds, which never swap in while someone is drawing. */
+  const add = (src) => { const tag = document.createElement('script'); tag.src = src; document.body.append(tag); return tag; };
+  function load3D() { if (S.inking || S.sample || dragging) setTimeout(load3D, 700); else add('world3d.js'); }
+  window.addEventListener('load', () => { const tag = add('reader-weights.js'); tag.onload = tag.onerror = () => setTimeout(load3D, 600); });
   resize();
   go('draw', false);
   /** A link such as #fade-wait.moon opens one universe, for a teacher to show the class. */

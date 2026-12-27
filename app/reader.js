@@ -122,7 +122,7 @@
 
   /* ---------- from possible universes to one answer ---------- */
   const OURS = 2 * 4, SURE = 0.8, DOUBT = 0.25;
-  const ENOUGH = 0.32, SLIM = 0.15; // when both readings say ours: how sure the second must be to agree, or to ask
+  const ENOUGH = 0.25, SLIM = 0.03; // when both readings say ours: how sure the second must be to agree, or to ask
   const HALF = Math.ceil(MOMENTS.length / 2) - 1; // the middle moment, at half time
   /** The nearest of the 12 named laws. Between orders 1 and 2 the name goes to the closer curve; only the real thing is called ours. */
   function nameOf(law) {

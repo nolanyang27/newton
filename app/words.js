@@ -153,7 +153,7 @@
       },
     },
     test: {
-      ask: 'One you haven\u2019t seen', say: 'The table is twice as high. The ball rolls off at the same speed as before: the balls on top are a tenth of a second apart. Where does it land?',
+      ask: 'One you haven\u2019t seen', say: 'The table is twice as high. The ball rolls off at the same speed as before: the balls on top are a tenth of a second apart. Draw its path to the floor.',
       right: ['Yes, about 1.4 times as far', 'Twice the height takes only 1.4 times as long, because the ball keeps speeding up on the way down.'],
       same: ['It lands farther out', 'A longer fall takes more time, and the ball keeps moving sideways the whole time. It lands 1.4 times as far.'],
       twice: ['Not quite that far', 'Twice the height isn\u2019t twice the time. The ball keeps speeding up, so it covers the second half faster. It lands 1.4 times as far.'],

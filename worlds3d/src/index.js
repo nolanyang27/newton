@@ -65,7 +65,7 @@ function create(canvas) {
 
   const colors = {};
   const colorOf = (id) => colors[id] || (colors[id] = new THREE.Color(paletteOf(id).ground));
-  let paletteOf = null;
+  let paletteOf = null, wasExact = false;
 
   /** One frame. now, then: palettes inside and outside the flood circle; f: how far it has grown. */
   function render(s, v, now, then, f, getPalette) {
@@ -77,8 +77,9 @@ function create(canvas) {
     shared.skyB.value.set(now.sky); shared.groundB.value.set(now.ground); shared.skyA.value.set(then.sky); shared.groundA.value.set(then.ground);
 
     const want = wanted(w, s, v);
-    if (fresh || !cam || s.calm) { cam = { ...want }; if (!s.calm && w.view(s, v).fit) { cam.yaw -= 0.16; cam.d *= 1.06; } }
-    else if (w.view(s, v).exact && (s.inking || has(s.beads) || s.hover)) for (const k in want) cam[k] += (want[k] - cam[k]) * Math.min(1, dt * 14);
+    const exact = w.view(s, v).exact, cut = exact && !wasExact; wasExact = exact; // back to the drawing table: hold still at once, so a line can start right away
+    if (fresh || !cam || s.calm || cut) { cam = { ...want }; if (!s.calm && w.view(s, v).fit) { cam.yaw -= 0.16; cam.d *= 1.06; } }
+    else if (exact && (s.inking || has(s.beads) || s.hover)) for (const k in want) cam[k] += (want[k] - cam[k]) * Math.min(1, dt * 14);
     else for (const k in want) cam[k] += (want[k] - cam[k]) * (1 - Math.exp(-dt * 3.2));
     apply(cam);
 

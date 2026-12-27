@@ -10,8 +10,15 @@ const N = {
   line: `${pct(T.pen.network.line, T.pen.n)}%`, first: `${first.pen.network}%`, n: T.pen.n.toLocaleString('en-US'),
   away: odd.network.turnedAway, awayN: odd.network.n, named: `${pct(T.pen.network.right, T.pen.network.law)}%`,
   train: (TRAIN.drawings / 1e6).toFixed(1), pens: TRAIN.pens.toLocaleString('en-US'), weights: Net.count.toLocaleString('en-US'),
+  'reader.weights': require('../app/reader.js').count.toLocaleString('en-US'), 'reader.train': (9000000 / 1e6).toFixed(0),
   'ask.ours': `${ask[0]['our choice']}%`, 'ask.random': `${ask[0].random}%`,
 };
+const has = (f) => fs.existsSync(at('results', f));
+if (has('curves-unfamiliar.json')) {
+  const c = read('curves-unfamiliar.json'), q = read('second.json'), NAME = { reader: 'reader', straight: 'read straight off', least: 'least squares', v2: 'version 2' };
+  for (const [k, name] of Object.entries(NAME)) for (const part of ['side', 'fall', 'both']) N[`curve.${k}.${part}`] = c[name][part].toFixed(1);
+  Object.assign(N, { 'curve.n': '3,000', 'curve.band': `${Math.round((c.reader.bandSide + c.reader.bandFall) / 2)}%`, 'second.n': q.n.toLocaleString('en-US'), 'second.before': q.after.none.toFixed(1), 'second.after': q.after['twice as fast'].toFixed(1) });
+}
 for (const t of Object.keys(first)) for (const k of Object.keys(KEYS)) N[`${t}.${k}`] = `${first[t][k].toFixed(1)}%`;
 const page = at('../app/inside.html');
 fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace(/(data-n="([^"]+)">)[^<]*(<)/g, (m, a, key, z) => { if (!(key in N)) throw Error(`no number for ${key}`); return a + N[key] + z; }));

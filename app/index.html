@@ -81,7 +81,6 @@
         <p class="rule" data-axis="falling"><span class="rule-label">Weight</span><span class="rule-text" id="ruleFall"></span><span class="gauge" id="gaugeFall"><span class="gauge-bar" aria-hidden="true"></span><span class="gauge-text" id="gaugeFallText"></span></span></p>
       </div>
       <p class="say" id="lawSay" hidden></p>
-      <p class="note" id="lawCompany"></p>
     </div>
     <div class="actions">
       <button class="primary" type="button" id="live">Live in it</button>
@@ -147,6 +146,7 @@
     <p class="note" id="changeName"></p>
     <h2 class="ask" tabindex="-1" id="changeAsk"></h2>
     <p class="say" id="changeSay"></p>
+    <p class="note" id="changeCompany"></p>
     <div class="actions">
       <button class="primary" type="button" data-go="redraw" id="changeDraw">Draw a new line</button>
       <button class="quiet" type="button" id="changeLive">Live in it</button>
@@ -184,8 +184,9 @@
       <figure id="endLast"><canvas></canvas><figcaption id="endLastName"></figcaption></figure>
     </div>
     <p class="say" id="endSay"></p>
-    <label class="why"><span>In one sentence: what keeps the ball going sideways after it leaves the table?</span><textarea id="why" rows="2" maxlength="160"></textarea></label>
-    <p class="note">Your words stay on this page. For a <a href="class.html">class map</a>, give your teacher this code: <strong class="code" id="endCode"></strong></p>
+    <label class="why"><span>Does anything have to push the ball sideways after it leaves the table? Say why.</span><textarea id="why" rows="2" maxlength="160"></textarea></label>
+    <details class="compare"><summary>Compare with my answer</summary><p class="say">No. Nothing pushes it sideways, and nothing slows it much, so it keeps the speed it had. Weight only pulls down.</p></details>
+    <p class="note" id="endCodeBox">For a <a href="class.html">class map</a>, give your teacher this code: <strong class="code" id="endCode"></strong></p>
     <div class="actions">
       <button class="primary" type="button" id="endMain"></button>
       <button class="quiet" type="button" id="endOther"></button>
@@ -200,7 +201,6 @@
 <script src="engine.js"></script>
 <script src="weights.js"></script>
 <script src="net.js"></script>
-<script src="reader-weights.js"></script>
 <script src="reader.js"></script>
 <script src="code.js"></script>
 <script src="ask.js"></script>

@@ -99,6 +99,7 @@
     const { ctx, w, h } = fit(canvas), L = 4, R = w - 4, T = 6, B = h - 22, X = (s) => L + (R - L) * s, Y = (v) => B + (T - B) * v;
     ctx.strokeStyle = GROUND; ctx.lineWidth = 1; for (const v of [0, 0.5, 1]) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(R, Y(v)); ctx.stroke(); }
     ctx.fillStyle = INK; ctx.font = '600 13px "National Park", sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillText('edge', L, B + 5); ctx.textAlign = 'right'; ctx.fillText('floor', R, B + 5);
+    ctx.textAlign = 'left'; ctx.fillText('all the way', L, Y(1) + 3);
     if (!band) return;
     const pts = [[0, 0, 0], ...band, [1, 1, 1]], s = (i) => i / (pts.length - 1);
     ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](X(s(i)), Y(p[0]))); pts.slice().reverse().forEach((p, i) => ctx.lineTo(X(s(pts.length - 1 - i)), Y(p[2]))); ctx.closePath(); ctx.globalAlpha = 0.22; ctx.fillStyle = INK; ctx.fill(); ctx.globalAlpha = 1;

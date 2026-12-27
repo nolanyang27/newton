@@ -51,7 +51,7 @@
     for (let i = 0; i < 24; i++) {
       const first = pick([['fade-accel', 0.25], ['keep-accel', 0.25], ['fade-wait', 0.17], ['keep-steady', 0.13], ['quit-accel', 0.12], ['keep-wait', 0.08]]), won = r.u() < 0.6, law = lawOf(first), v = Reader.numbers(law), hidden = {};
       if (first === OURS || won) { hidden.weights = r.u() < 0.6 ? 'heavy' : null; if (hidden.weights === null) hidden.string = pick([[null, 0.65], ['curl', 0.25], ['out', 0.1]]); }
-      out.push(Code.write({ first, kept: Math.max(0, v.kept + 0.12 * r.n()), half: Math.max(0, v.half + 0.03 * r.n()), last: won ? OURS : first, hidden, won, test: won && r.u() < 0.5, called: Math.floor(r.u() * 4), tag: Math.floor(r.u() * 64) }));
+      out.push(Code.write({ first, kept: Math.max(0, v.kept + 0.12 * r.n()), half: Math.max(0, v.half + 0.03 * r.n()), last: won ? OURS : first, hidden, won, test: won && r.u() < 0.5, called: Math.floor(r.u() * 4), tag: Math.floor(r.u() * 4096) }));
     }
     return out;
   }
@@ -100,7 +100,7 @@
       if (most) { const a = el('a', 'quiet', `Run it in ${WL.NAMES[most]}, your class\u2019s most common one`); a.href = `index.html#${most}.${first.world}`; a.target = '_blank'; a.rel = 'noopener'; plan.lastElementChild.append(a); }
       if (r.pairs.length) {
         const list = el('ul', 'pairs'); r.pairs.forEach(([a, b]) => { const li = el('li'); li.append(el('span', 'code', a.code), el('span', '', WL.NAMES[a.first]), el('span', 'code', b.code), el('span', '', WL.NAMES[b.first])); list.append(li); });
-        step('Pair people who disagree', `Each pair drew two different universes. Give them two minutes to convince each other.${r.alone.length ? ` ${some(r.alone.length, 'student')} left over: ${r.alone.map((c) => c.code).join(', ')}.` : ''}`, list);
+        step('Pair people who disagree', `Each pair drew two different universes. Give them two minutes to convince each other. Put this list on the board so students can find their own code.${r.alone.length ? ` ${some(r.alone.length, 'student')} left over: ${r.alone.map((c) => c.code).join(', ')}.` : ''}`, list);
       }
       if (top && W.HINT[top.id]) step('Then ask', W.HINT[top.id]);
       // table
