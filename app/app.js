@@ -208,9 +208,9 @@
     S.settled = true;
     const r = S.shown;
     $('outcome').dataset.result = r.outcome;
+    document.querySelector(`.world[data-world="${S.world}"]`).dataset.result = S.results[S.world].outcome; // the mark is always the standard test
     if (S.dial) return say(W.DIAL[S.world](r));
     say(W.RESULT[S.world](S.law, r));
-    document.querySelector(`.world[data-world="${S.world}"]`).dataset.result = r.outcome;
   }
 
   const DIALS = {
@@ -308,7 +308,7 @@
     if (!ok) button.dataset.right = 'false';
     S.check = true; S.since = clock;
     text('checkSay', `${ok ? 'Right.' : 'They land together.'} Weight adds the same falling speed to both. Rolling only changes how far each one goes.`);
-    $('checkSay').scrollIntoView({ block: 'nearest' });
+    $('checkSay').scrollIntoView({ block: 'center' });
   }
 
   /* ---------- pointer and keyboard ---------- */
